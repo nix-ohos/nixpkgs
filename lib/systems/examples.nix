@@ -145,6 +145,10 @@ rec {
     config = "aarch64-unknown-linux-musl";
   };
 
+  aarch64-ohos = {
+    config = "aarch64-unknown-linux-ohos";
+  };
+
   gnu64 = {
     config = "x86_64-unknown-linux-gnu";
   };

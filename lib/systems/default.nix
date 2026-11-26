@@ -113,7 +113,9 @@ let
           lib.getExe (pkgs.writeShellScriptBin "exec" ''exec "$@"'')
         else if final.isWindows then
           "${wine}/bin/wine"
-        else if final.isLinux && pkgs.stdenv.hostPlatform.isLinux && final.qemuArch != null then
+        else if
+          (final.isLinux || final.isOHOS) && pkgs.stdenv.hostPlatform.isLinux && final.qemuArch != null
+        then
           "${pkgs.qemu-user}/bin/qemu-${final.qemuArch}"
         else if final.isWasi then
           "${pkgs.wasmtime}/bin/wasmtime"
@@ -153,6 +155,7 @@ let
         # Derived meta-data
         useLLVM =
           final.isFreeBSD
+          || final.isOHOS
           || final.isOpenBSD
           || final.isUefi
           || final.isMsvc
@@ -170,6 +173,9 @@ let
         libc =
           if final.isDarwin then
             "libSystem"
+          # The system's libc, provided by the OS like Darwin's libSystem.
+          else if final.isOHOS then
+            "ohos"
           else if final.isMsvc then
             "ucrt"
           else if final.isMinGW then
@@ -228,7 +234,9 @@ let
         # The standard lib directory name that non-nixpkgs binaries distributed
         # for this platform normally assume.
         libDir =
-          if final.isLinux then
+          if final.isOHOS then
+            "lib"
+          else if final.isLinux then
             if final.isx86_64 || final.isMips64 || final.isPower64 then "lib64" else "lib"
           else
             null;
@@ -255,6 +263,9 @@ let
           system =
             {
               linux = "Linux";
+              # `uname -s` says HarmonyOS, but build systems such as CMake and
+              # Meson only know the platform as Linux.
+              ohos = "Linux";
               windows = "Windows";
               cygwin = "CYGWIN_NT";
               darwin = "Darwin";
@@ -296,6 +307,7 @@ let
             isAndroid
             || isGnu
             || isMusl # Linux (allows multiple libcs)
+            || isOHOS
             || isDarwin
             || isSunOS
             || isOpenBSD
@@ -428,7 +440,8 @@ let
 
         # whether final.emulator pkgs.pkgsStatic works
         staticEmulatorAvailable =
-          pkgs: final.emulatorAvailable pkgs && (final.isLinux || final.isWasi || final.isMmix);
+          pkgs:
+          final.emulatorAvailable pkgs && (final.isLinux || final.isOHOS || final.isWasi || final.isMmix);
 
         emulator =
           pkgs:
@@ -486,6 +499,8 @@ let
                   rust.platform.os or "none"
                 else if final.isDarwin then
                   "macos"
+                else if final.isOHOS then
+                  "linux"
                 else if final.isWasi then
                   "wasi"
                 else if final.isWasm && !final.isWasi then
@@ -553,7 +568,7 @@ let
                 if final.isWasiP1 then
                   "${cpu_}-wasip1"
                 else
-                  "${cpu_}-${vendor_}-${kernel.name}${optionalString (abi.name != "unknown") "-${abi_}"}";
+                  "${cpu_}-${vendor_}-${if final.isOHOS then "linux" else kernel.name}${optionalString (abi.name != "unknown") "-${abi_}"}";
             in
             # TODO: deprecate args.rustc in favour of args.rust after 23.05 is EOL.
             args.rust.rustcTargetSpec or args.rustc.config or (
@@ -614,7 +629,13 @@ let
               "wasm32" = "wasm";
             }
             .${final.parsed.cpu.name} or null;
-          GOOS = if final.isWasiP1 then "wasip1" else final.parsed.kernel.name;
+          GOOS =
+            if final.isWasiP1 then
+              "wasip1"
+            else if final.isOHOS then
+              "linux"
+            else
+              final.parsed.kernel.name;
 
           # See https://go.dev/wiki/GoArm
           GOARM = toString (lib.intersectLists [ (final.parsed.cpu.version or "") ] [ "5" "6" "7" ]);
@@ -653,7 +674,7 @@ let
               "darwin"
             else if final.isFreeBSD then
               "freebsd"
-            else if final.isLinux then
+            else if final.isLinux || final.isOHOS then
               "linux"
             else if final.isOpenBSD then
               "openbsd"
@@ -707,7 +728,7 @@ let
               "FreeBSD"
             else if final.isGenode then
               "Genode"
-            else if final.isLinux then
+            else if final.isLinux || final.isOHOS then
               "Linux"
             else if final.isNetBSD then
               "NetBSD"
@@ -729,7 +750,7 @@ let
               "macosx"
             else if final.isiOS then
               "iphoneos"
-            else if final.isLinux then
+            else if final.isLinux || final.isOHOS then
               "linux"
             else if final.isWindows then
               "windows"

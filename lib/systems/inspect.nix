@@ -350,6 +350,7 @@ rec {
       isBSD
       isDarwin
       isLinux
+      isOHOS
       isSunOS
       isCygwin
       isRedox
@@ -363,6 +364,9 @@ rec {
     };
     isLinux = {
       kernel = kernels.linux;
+    };
+    isOHOS = {
+      kernel = kernels.ohos;
     };
     isSunOS = {
       kernel = kernels.solaris;

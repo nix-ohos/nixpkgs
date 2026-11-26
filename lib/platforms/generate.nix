@@ -34,6 +34,9 @@ let
     "i686-genode"
     "x86_64-genode"
 
+    # HarmonyOS
+    "aarch64-ohos"
+
     # illumos
     "x86_64-solaris"
 
@@ -209,6 +212,7 @@ in
   illumos = filterDoubles predicates.isSunOS;
   linux = filterDoubles predicates.isLinux;
   netbsd = filterDoubles predicates.isNetBSD;
+  ohos = filterDoubles predicates.isOHOS;
   openbsd = filterDoubles predicates.isOpenBSD;
   unix = filterDoubles predicates.isUnix;
   wasi = filterDoubles predicates.isWasi;

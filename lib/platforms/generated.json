@@ -4,6 +4,7 @@
     "aarch64-linux",
     "aarch64-freebsd",
     "aarch64-genode",
+    "aarch64-ohos",
     "armv5tel-linux",
     "armv6l-linux",
     "armv7a-linux",
@@ -24,6 +25,7 @@
     "aarch64-linux",
     "aarch64-freebsd",
     "aarch64-genode",
+    "aarch64-ohos",
     "aarch64-netbsd",
     "aarch64_be-none",
     "aarch64-none",
@@ -42,6 +44,7 @@
     "aarch64-genode",
     "i686-genode",
     "x86_64-genode",
+    "aarch64-ohos",
     "x86_64-solaris",
     "javascript-ghcjs",
     "arc-linux",
@@ -274,6 +277,7 @@
     "aarch64-genode",
     "i686-genode",
     "x86_64-genode",
+    "aarch64-ohos",
     "x86_64-solaris",
     "javascript-ghcjs",
     "arc-linux",
@@ -362,6 +366,9 @@
     "x86_64-netbsd"
   ],
   "none": [],
+  "ohos": [
+    "aarch64-ohos"
+  ],
   "openbsd": [
     "i686-openbsd",
     "x86_64-openbsd"
@@ -427,6 +434,7 @@
     "i686-freebsd",
     "x86_64-freebsd",
     "aarch64-freebsd",
+    "aarch64-ohos",
     "x86_64-solaris",
     "arc-linux",
     "armv5tel-linux",

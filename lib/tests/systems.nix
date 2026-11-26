@@ -74,11 +74,14 @@ lib.runTests (
         ++ genode
         ++ redox
         ++ uefi
+        ++ ohos
       );
     testgnu = with lib.systems.doubles; mseteq gnu linux; # ++ kfreebsd ++ ...
     testunix =
       with lib.systems.doubles;
-      mseteq unix (linux ++ darwin ++ freebsd ++ openbsd ++ netbsd ++ illumos ++ cygwin ++ redox);
+      mseteq unix (
+        linux ++ darwin ++ freebsd ++ openbsd ++ netbsd ++ illumos ++ cygwin ++ redox ++ ohos
+      );
 
     # These tests guard against broken generation logic that moves a
     # primary system into or out of a list erroneously.
@@ -116,6 +119,53 @@ lib.runTests (
         "littleEndian"
         "unix"
       ];
+    };
+
+    test_platforms_containing_aarch64-ohos = {
+      expr = platformsContaining "aarch64-ohos";
+      expected = [
+        "aarch"
+        "aarch64"
+        "all"
+        "littleEndian"
+        "ohos"
+        "unix"
+      ];
+    };
+
+    test_ohos_parse = {
+      expr =
+        let
+          fromDouble = lib.systems.elaborate "aarch64-ohos";
+          fromTriple = lib.systems.elaborate { config = "aarch64-unknown-linux-ohos"; };
+        in
+        map
+          (p: {
+            inherit (p)
+              system
+              config
+              libc
+              isOHOS
+              isLinux
+              isMusl
+              isUnix
+              ;
+            rust = p.rust.rustcTarget;
+          })
+          [
+            fromDouble
+            fromTriple
+          ];
+      expected = lib.genList (_: {
+        system = "aarch64-ohos";
+        config = "aarch64-unknown-linux-ohos";
+        libc = "ohos";
+        isOHOS = true;
+        isLinux = false;
+        isMusl = false;
+        isUnix = true;
+        rust = "aarch64-unknown-linux-ohos";
+      }) 2;
     };
 
     test_equals_example_x86_64-linux = {

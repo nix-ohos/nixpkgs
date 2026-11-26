@@ -585,6 +585,14 @@ rec {
         execFormat = elf;
         families = { };
       };
+      # HarmonyOS (OpenHarmony). Its HongMeng kernel offers the Linux system
+      # call interface, so toolchains know the platform by the triple
+      # *-linux-ohos, but Nixpkgs treats it as its own operating system, like
+      # Darwin: Linux-only packages are not assumed to work on it.
+      ohos = {
+        execFormat = elf;
+        families = { };
+      };
       netbsd = {
         execFormat = elf;
         families = { inherit bsd; };
@@ -742,6 +750,7 @@ rec {
       eabi = true;
     };
     musl = { };
+    ohos = { };
 
     picolibc = { };
 
@@ -947,11 +956,16 @@ rec {
             kernels.darwin
           else if hasBsdPrefix args.kernel then
             kernels.netbsd
+          # *-linux-ohos is HarmonyOS, not Linux.
+          else if args.kernel == "linux" && (args.abi or null) == "ohos" then
+            kernels.ohos
           else
             getKernel (removeAbiSuffix args.kernel);
         abi =
           if args ? abi then
             getAbi args.abi
+          else if parsed.kernel == kernels.ohos then
+            abis.ohos
           else if isLinux parsed || isWindows parsed then
             if isAarch32 parsed then
               if versionAtLeast (parsed.cpu.version or "0") "6" then abis.gnueabihf else abis.gnueabi
@@ -998,8 +1012,10 @@ rec {
       ) kernel.execFormat.name;
       optAbi = optionalString (abi != abis.unknown) "-${abi.name}";
       cpuName = if kernel.families ? darwin then darwinArch cpu else cpu.name;
+      # Toolchains (clang, rustc, config.sub) only know HarmonyOS as *-linux-ohos.
+      kernelName' = if kernel.name == "ohos" then "linux" else kernelName kernel;
     in
-    "${cpuName}-${vendor.name}-${kernelName kernel}${optExecFormat}${optAbi}";
+    "${cpuName}-${vendor.name}-${kernelName'}${optExecFormat}${optAbi}";
 
   # This is a function from parsed platforms (like stdenv.hostPlatform.parsed)
   # to parsed platforms.
