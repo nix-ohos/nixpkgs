@@ -9926,6 +9926,8 @@ with pkgs;
 
   openbsd = recurseIntoAttrs (callPackage ../os-specific/bsd/openbsd { });
 
+  ohos = recurseIntoAttrs (callPackage ../os-specific/ohos { });
+
   olivetin-3k = callPackage ../by-name/ol/olivetin/3k.nix { };
 
   newlib-nano = newlib.override {
