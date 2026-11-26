@@ -71,7 +71,16 @@ lib.init bootStages
                   || p.isGenode;
               in
               f hostPlatform && !(f buildPlatform)
-            ) buildPackages.updateAutotoolsGnuConfigScriptsHook
+            ) (
+              if hostPlatform.isOHOS then
+                buildPackages.ohos.updateAutotoolsGnuConfigScriptsHook
+              else
+                buildPackages.updateAutotoolsGnuConfigScriptsHook
+            )
+            ++ lib.optionals hostPlatform.isOHOS [
+              buildPackages.ohos.signHook
+              buildPackages.ohos.shebangHook
+            ]
             ++ lib.optional (
               hostPlatform.isCygwin && !buildPlatform.isCygwin
             ) buildPackages.cygwin.cygwinDllLinkHook;

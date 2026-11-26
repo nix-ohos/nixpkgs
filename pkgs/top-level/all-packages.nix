@@ -5249,6 +5249,8 @@ with pkgs;
       if stdenv.hostPlatform.isMinGW then windows.mingw_w64 else windows.sdk
     else if libc == "cygwin" then
       cygwin.newlib-cygwin-nobin
+    else if libc == "ohos" then
+      ohos.libc
     else if libc == "libSystem" then
       if stdenv.hostPlatform.useiOSPrebuilt then darwin.iosSdkPkgs.libraries else darwin.libSystem
     else if libc == "fblibc" then

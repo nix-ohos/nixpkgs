@@ -153,6 +153,9 @@ let
       "${sharedLibraryLoader}/lib/ld-linux-loongarch*.so.1"
     else if targetPlatform.isDarwin then
       "/usr/lib/dyld"
+    # HarmonyOS's libc, which is also its dynamic linker, is part of the system.
+    else if targetPlatform.isOHOS then
+      "/lib/ld-musl-${targetPlatform.parsed.cpu.name}.so.1"
     else if targetPlatform.isFreeBSD then
       "${sharedLibraryLoader}/libexec/ld-elf.so.1"
     else if targetPlatform.isOpenBSD then
