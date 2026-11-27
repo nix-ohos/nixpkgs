@@ -20,13 +20,18 @@ let
     else
       platform.uname.processor;
 
+  # Build systems treat HarmonyOS like Linux, whose system call interface it
+  # has; clang defines __linux__ for it. See pkgs/by-name/me/meson.
+  mesonSystem =
+    if stdenv.targetPlatform.isOHOS then "linux" else stdenv.targetPlatform.parsed.kernel.name;
+
   crossFile = builtins.toFile "cross-file.conf" ''
     [properties]
     bindgen_clang_arguments = ['-target', '${stdenv.targetPlatform.config}']
     needs_exe_wrapper = ${boolToString (!stdenv.buildPlatform.canExecute stdenv.hostPlatform)}
 
     [host_machine]
-    system = '${stdenv.targetPlatform.parsed.kernel.name}'
+    system = '${mesonSystem}'
     cpu_family = '${cpuFamily stdenv.targetPlatform}'
     cpu = '${stdenv.targetPlatform.parsed.cpu.name}'
     endian = ${if stdenv.targetPlatform.isLittleEndian then "'little'" else "'big'"}

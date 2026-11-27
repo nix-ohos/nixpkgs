@@ -83,6 +83,16 @@ python3.pkgs.buildPythonApplication (finalAttrs: {
           --replace-quiet '#! /usr/bin/env python3' '#!/usr/bin/env pypy3'
         chmod +x "test cases"/*/*/*.py "test cases"/*/*/*/*.py
       ''
+    # `uname -s` says HarmonyOS, but builds treat it like Linux, whose system
+    # call interface it has and whose macros (__linux__) clang defines for it.
+    # Cross builds get the same from pkgs/build-support/lib/meson.nix.
+    else if stdenv.hostPlatform.isOHOS then
+      ''
+        substituteInPlace mesonbuild/envconfig.py --replace-fail \
+          "    return platform.system().lower()" \
+          "    system = platform.system().lower()
+            return 'linux' if system == 'harmonyos' else system"
+      ''
     else
       null;
 

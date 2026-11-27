@@ -146,6 +146,16 @@ stdenv.mkDerivation (finalAttrs: {
     # CC_FOR_BUILD and CXX_FOR_BUILD are used to bootstrap cmake
     configureFlags=("--parallel=''${NIX_BUILD_CORES:-1}" "CC=$CC_FOR_BUILD" "CXX=$CXX_FOR_BUILD" ''${configureFlags[@]} ''${cmakeFlags[@]})
   ''
+  # `uname -s` says HarmonyOS, but builds treat it like Linux, whose system call
+  # interface it has and whose macros (__linux__) clang defines for it. Cross
+  # builds set CMAKE_SYSTEM_NAME to Linux (hostPlatform.uname.system) already.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    sed -i '/^# find out on which system cmake runs$/i\
+    if(CMAKE_HOST_SYSTEM_NAME STREQUAL "HarmonyOS")\
+      set(CMAKE_HOST_SYSTEM_NAME "Linux")\
+    endif()' Modules/CMakeDetermineSystem.cmake
+    grep -q HarmonyOS Modules/CMakeDetermineSystem.cmake
+  ''
   + lib.optionalString (stdenv.hostPlatform.isStatic && useSharedLibraries) ''
     # FindLibArchive ignores libarchive.pc's Libs.private
     export NIX_LDFLAGS+=" $($PKG_CONFIG --static --libs-only-l libarchive)"
