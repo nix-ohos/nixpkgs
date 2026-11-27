@@ -365,7 +365,9 @@ makeScopeWithSplicing' {
           "-B${targetLlvmPackages.compiler-rt-no-libc}/lib"
           "-nostdlib++"
         ]
-        ++ lib.optional stdenv.targetPlatform.isWasm "-fno-exceptions";
+        ++ lib.optional stdenv.targetPlatform.isWasm "-fno-exceptions"
+        # No libunwind yet; unlike Linux, clang's OHOS driver links one by default.
+        ++ lib.optional stdenv.targetPlatform.isOHOS "--unwindlib=none";
       };
 
       clangNoLibcWithBasicRt = wrapCCWith rec {
@@ -378,7 +380,8 @@ makeScopeWithSplicing' {
           "-rtlib=compiler-rt"
           "-B${targetLlvmPackages.compiler-rt-no-libc}/lib"
         ]
-        ++ lib.optional stdenv.targetPlatform.isWasm "-fno-exceptions";
+        ++ lib.optional stdenv.targetPlatform.isWasm "-fno-exceptions"
+        ++ lib.optional stdenv.targetPlatform.isOHOS "--unwindlib=none";
       };
 
       clangNoLibcNoRt = wrapCCWith rec {
@@ -388,7 +391,9 @@ makeScopeWithSplicing' {
         extraPackages = [ ];
         extraBuildCommands = mkExtraBuildCommands0 cc;
         # "-nostartfiles" used to be needed for pkgsLLVM, causes problems so don't include it.
-        nixSupport.cc-cflags = lib.optional stdenv.targetPlatform.isWasm "-fno-exceptions";
+        nixSupport.cc-cflags =
+          lib.optional stdenv.targetPlatform.isWasm "-fno-exceptions"
+          ++ lib.optional stdenv.targetPlatform.isOHOS "--unwindlib=none";
       };
 
       # This is an "oddly ordered" bootstrap just for Darwin. Probably

@@ -330,6 +330,17 @@ stdenv.mkDerivation (finalAttrs: {
     lib.optionalString (stdenv.hostPlatform.isDarwin) ''
       ln -s "$out/lib"/*/* "$out/lib"
     ''
+    # Clang's OHOS driver looks for the runtimes in lib/<multiarch triple>/
+    # (aarch64-linux-ohos) under their plain names, and falls back to GCC's
+    # crtbeginS.o if clang_rt.crtbegin.o is missing there.
+    + lib.optionalString stdenv.hostPlatform.isOHOS ''
+      ohosRuntimeDir="$out/lib/${stdenv.hostPlatform.parsed.cpu.name}-linux-ohos"
+      mkdir -p "$ohosRuntimeDir"
+      for file in "$out"/lib/linux/*-${stdenv.hostPlatform.parsed.cpu.name}.*; do
+        name=''${file##*/}
+        ln -s "../linux/$name" "$ohosRuntimeDir/''${name/-${stdenv.hostPlatform.parsed.cpu.name}./.}"
+      done
+    ''
     + lib.optionalString (useLLVM && stdenv.hostPlatform.isLinux) ''
       ln -s $out/lib/*/clang_rt.crtbegin-*.o $out/lib/crtbegin.o
       ln -s $out/lib/*/clang_rt.crtend-*.o $out/lib/crtend.o
