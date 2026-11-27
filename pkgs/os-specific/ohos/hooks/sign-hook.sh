@@ -1,7 +1,11 @@
 # shellcheck shell=bash
-# HarmonyOS only runs ELF executables and shared objects that carry a code
-# signature. Sign every one in the outputs, after all other fixups: any later
-# change to a file invalidates its signature.
+# Prepares the ELF executables and shared objects in the outputs for
+# HarmonyOS, after all other fixups:
+#  1. drops the libc stub directory from their RUNPATH, and any other mention
+#     of it: the system's dynamic linker is the libc, so the stub is only
+#     needed for linking and must not become a runtime dependency;
+#  2. signs them, since HarmonyOS only runs signed ELF files. This must come
+#     last: any later change to a file invalidates its signature.
 # Set dontOhosSign=1 to skip a derivation.
 
 postFixupHooks+=(_ohosSignOutputs)
@@ -9,6 +13,30 @@ postFixupHooks+=(_ohosSignOutputs)
 _ohosElfType() {
     # Prints "<e_type> <e_machine>" of a little-endian ELF file.
     od -An -tu2 -j16 -N4 "$1" | tr -s ' ' | sed 's/^ //'
+}
+
+_ohosDropLibc() {
+    local file="$1" libc="$2" runpath entry kept=()
+    runpath=$(patchelf --print-rpath "$file" 2>/dev/null) || return 0
+    if [ -n "$runpath" ]; then
+        local IFS=:
+        for entry in $runpath; do
+            case "$entry" in
+                "$libc" | "$libc"/*) ;;
+                *) kept+=("$entry") ;;
+            esac
+        done
+        local filtered="${kept[*]}"
+        if [ "$filtered" != "$runpath" ]; then
+            if [ -n "$filtered" ]; then
+                patchelf --set-rpath "$filtered" "$file"
+            else
+                patchelf --remove-rpath "$file"
+            fi
+        fi
+    fi
+    # patchelf leaves the old string in .dynstr.
+    @removeReferencesTo@ -t "$libc" "$file"
 }
 
 ohosSignElf() {
@@ -29,7 +57,10 @@ ohosSignElf() {
 
 _ohosSignOutputs() {
     [ -z "${dontOhosSign-}" ] || return 0
-    local output dir file count=0
+    local output dir file count=0 libc=
+    if [ -n "${NIX_BINTOOLS-}" ] && [ -f "$NIX_BINTOOLS/nix-support/orig-libc" ]; then
+        libc=$(< "$NIX_BINTOOLS/nix-support/orig-libc")
+    fi
     for output in $(getAllOutputNames); do
         dir="${!output}"
         [ -e "$dir" ] || continue
@@ -44,6 +75,9 @@ _ohosSignOutputs() {
             case "$file" in
                 */lib/debug/*) continue ;;
             esac
+            if [ -n "$libc" ]; then
+                _ohosDropLibc "$file" "$libc"
+            fi
             ohosSignElf "$file"
             count=$((count + 1))
         done < <(find "$dir" -type f -print0)

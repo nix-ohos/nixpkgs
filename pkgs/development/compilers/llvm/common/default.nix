@@ -404,7 +404,9 @@ makeScopeWithSplicing' {
         bintools = bintools';
         extraPackages = [ ];
         extraBuildCommands = mkExtraBuildCommands0 cc;
-        nixSupport.cc-cflags = lib.optional stdenv.targetPlatform.isWasm "-fno-exceptions";
+        nixSupport.cc-cflags =
+          lib.optional stdenv.targetPlatform.isWasm "-fno-exceptions"
+          ++ lib.optional stdenv.targetPlatform.isOHOS "--unwindlib=none";
       };
 
       # Aliases
@@ -440,6 +442,11 @@ makeScopeWithSplicing' {
           # Darwin needs to use a bootstrap stdenv to avoid an infinite recursion when cross-compiling.
           if stdenv.hostPlatform.isDarwin then
             overrideCC darwin.bootstrapStdenv buildLlvmPackages.clangNoLibcNoRt
+          # HarmonyOS's libc is part of the system, as on Darwin, so the builtins
+          # can be built against it. That brings in emutls, which every OHOS
+          # program needs: clang uses emulated TLS there.
+          else if stdenv.hostPlatform.isOHOS then
+            overrideCC stdenv buildLlvmPackages.clangNoCompilerRtWithLibc
           else
             overrideCC stdenv buildLlvmPackages.clangNoLibcNoRt;
       };

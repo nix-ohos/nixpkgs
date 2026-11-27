@@ -64,7 +64,8 @@ let
   ++ lib.optionals (cxxabi != null) [
     (lib.cmakeFeature "LIBCXX_CXX_ABI_INCLUDE_PATHS" "${lib.getDev cxxabi}/include")
   ]
-  ++ lib.optionals (stdenv.hostPlatform.isMusl || stdenv.hostPlatform.isWasi) [
+  # HarmonyOS's system libc is a musl too.
+  ++ lib.optionals (stdenv.hostPlatform.isMusl || stdenv.hostPlatform.isWasi || stdenv.hostPlatform.isOHOS) [
     (lib.cmakeFeature "LIBCXX_HAS_MUSL_LIBC" "1")
   ]
   ++

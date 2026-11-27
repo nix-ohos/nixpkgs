@@ -5,6 +5,7 @@
   newScope,
   gnu-config,
   makeSetupHook,
+  removeReferencesTo,
 }:
 
 lib.makeScope newScope (self: {
@@ -19,10 +20,14 @@ lib.makeScope newScope (self: {
 
   libc = self.callPackage ./libc.nix { };
 
-  # Signs every ELF executable and shared object in the outputs (fixup).
+  # Signs every ELF executable and shared object in the outputs (fixup), and
+  # keeps the libc stub out of their runtime dependencies.
   signHook = makeSetupHook {
     name = "ohos-sign-hook";
-    substitutions.signTool = lib.getExe self.binary-sign-tool;
+    substitutions = {
+      signTool = lib.getExe self.binary-sign-tool;
+      removeReferencesTo = lib.getExe removeReferencesTo;
+    };
   } ./hooks/sign-hook.sh;
 
   # Makes scripts run on HarmonyOS, whose kernel only accepts system programs

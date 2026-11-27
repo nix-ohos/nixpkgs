@@ -59,7 +59,9 @@ let
   haveLibcxx = stdenv.cc.libcxx != null;
   isDarwinStatic = stdenv.hostPlatform.isDarwin && stdenv.hostPlatform.isStatic;
   inherit (stdenv.hostPlatform) isMusl isAarch64 isWindows;
-  noSanitizers = !haveLibc || bareMetal || isMusl || isDarwinStatic || isWindows;
+  # HarmonyOS's libc is a musl, which the sanitizers do not support either.
+  noSanitizers =
+    !haveLibc || bareMetal || isMusl || isDarwinStatic || isWindows || stdenv.hostPlatform.isOHOS;
   havePython3 =
     # Python is not available for the following reasons:
     # static build on aarch64-darwin breaks with:
@@ -192,6 +194,8 @@ stdenv.mkDerivation (finalAttrs: {
         || !haveLibc
         || bareMetal
         || isMusl
+        # sanitizer_common, which these use, does not support HarmonyOS's libc.
+        || stdenv.hostPlatform.isOHOS
         || isDarwinStatic
         # On Darwin, `darwin.libcxx` is the libcxx shipped inside the Apple SDK,
         # so it is bumped together with the SDK. In libcxx 21 (Apple SDK 26.4+),
