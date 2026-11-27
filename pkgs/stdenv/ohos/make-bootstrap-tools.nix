@@ -11,12 +11,10 @@
 }:
 let
   inherit (pkgs) lib runCommand closureInfo;
-  inherit (pkgs.buildPackages)
-    dumpnar
-    rsync
-    patchelf
-    nukeReferences
-    ;
+  # Tools that run on the build platform. (Not named after packages in the
+  # lists below, which `with pkgs` would otherwise resolve to these.)
+  inherit (pkgs.buildPackages) dumpnar rsync nukeReferences;
+  buildPatchelf = pkgs.buildPackages.patchelf;
   signTool = lib.getExe pkgs.buildPackages.ohos.binary-sign-tool;
   objcopy = lib.getExe' pkgs.buildPackages.llvmPackages.llvm "llvm-objcopy";
 
@@ -30,7 +28,7 @@ let
         nativeBuildInputs = [
           rsync
           dumpnar
-          patchelf
+          buildPatchelf
           nukeReferences
         ];
       }
