@@ -101,6 +101,11 @@ stdenv.mkDerivation (finalAttrs: {
       "-Wno-implicit-void-ptr-cast"
       "-Wno-nrvo"
     ]
+    # OHOS libc's CPU_ISSET casts away const and stdio.h defines recursive stdin/stdout macros.
+    ++ lib.optionals stdenv.hostPlatform.isOHOS [
+      "-Wno-cast-qual"
+      "-Wno-disabled-macro-expansion"
+    ]
   );
 
   inherit makefile;
