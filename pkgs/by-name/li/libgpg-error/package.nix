@@ -49,6 +49,11 @@ stdenv.mkDerivation (
       + lib.optionalString (stdenv.hostPlatform.system == "x86_64-freebsd") ''
         cp ${./lock-obj-pub.x86_64-unknown-freebsd.h} src/syscfg/lock-obj-pub.freebsd.h
       ''
+      # The AArch64 OHOS mutex matches this musl layout (40 bytes, 8-byte aligned, zero initializer).
+      + lib.optionalString (stdenv.hostPlatform.isOHOS && stdenv.hostPlatform.isAarch64) ''
+        cp src/syscfg/lock-obj-pub.x86_64-unknown-linux-musl.h \
+          src/syscfg/lock-obj-pub.aarch64-unknown-linux-ohos.h
+      ''
       # Fails on powerpc64-linux
       # https://lists.gnupg.org/pipermail/gnupg-users/2026-July/068440.html
       + lib.optionalString (stdenv.hostPlatform.isPower64 && stdenv.hostPlatform.isBigEndian) ''
