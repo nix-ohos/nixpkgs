@@ -12,11 +12,11 @@
 {
   bootstrapTools = import <nix/fetchurl.nix> {
     url = "https://example.invalid/stdenv/aarch64-unknown-linux-ohos/b1618101b/bootstrap-tools.tar.xz";
-    hash = "sha256-xRDSnaw2nuDet3dxFK4j9J+laJuzb4F+HsW0J3fwd7c=";
+    hash = "sha256-9LAQW/Qx9zAeSq73itIsaQ1ZeEGg+wE6cfHkRxgov+k=";
   };
   unpack = import <nix/fetchurl.nix> {
     url = "https://example.invalid/stdenv/aarch64-unknown-linux-ohos/b1618101b/unpack.nar.xz";
-    hash = "sha256-x4UJCLYAfFAhXFmCVPnzRI4+MAzZBCMTlfGNBvW5biI=";
+    hash = "sha256-uIaA5eg9zkGWRX7sC60M4qLZorPmsV68K7RIHsKLdgo=";
     name = "unpack";
     unpack = true;
   };
