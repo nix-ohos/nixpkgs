@@ -30,6 +30,9 @@
         # fixed in mig, but losing gss support on cross compilation to darwin is
         # not worth the effort.
         !(isDarwin && (stdenv.buildPlatform != stdenv.hostPlatform))
+      &&
+        # krb5 needs the resolver state _res, which HarmonyOS's libc lacks.
+        !isOHOS
     ),
   libkrb5,
   http2Support ? true,
