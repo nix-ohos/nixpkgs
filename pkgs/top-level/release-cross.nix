@@ -304,6 +304,7 @@ in
       linuxTools = import ../stdenv/linux/make-bootstrap-tools-cross.nix { system = "x86_64-linux"; };
       freebsdTools = import ../stdenv/freebsd/make-bootstrap-tools-cross.nix { system = "x86_64-linux"; };
       cygwinTools = import ../stdenv/cygwin/make-bootstrap-tools-cross.nix { system = "x86_64-linux"; };
+      ohosTools = import ../stdenv/ohos/make-bootstrap-tools-cross.nix { system = "x86_64-linux"; };
       linuxMeta = {
         maintainers = [ ];
       };
@@ -312,6 +313,9 @@ in
       };
       cygwinMeta = {
         maintainers = [ maintainers.corngood ];
+      };
+      ohosMeta = {
+        maintainers = [ ];
       };
       mkBootstrapToolsJob =
         meta: drv:
@@ -341,8 +345,9 @@ in
       cygwin = mapAttrsRecursiveCond (as: !isDerivation as) (
         name: mkBootstrapToolsJob cygwinMeta
       ) cygwinTools;
+      ohos = mapAttrsRecursiveCond (as: !isDerivation as) (name: mkBootstrapToolsJob ohosMeta) ohosTools;
     in
-    linux // freebsd // cygwin;
+    linux // freebsd // cygwin // ohos;
 
   # Cross-built nixStatic for platforms for enabled-but-unsupported platforms
   mips64el-nixCrossStatic = mapTestOnCross systems.examples.mips64el-linux-gnuabi64 nixCrossStatic;

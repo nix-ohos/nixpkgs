@@ -47,11 +47,16 @@ let
 
   stagesDarwin = import ./darwin bootArgs;
 
+  # HarmonyOS (OpenHarmony) PCs
+  stagesOHOS = import ./ohos bootArgs;
+
   bootStages =
     if localSystem.isLinux then
       stagesLinux
     else if localSystem.isDarwin then
       stagesDarwin
+    else if localSystem.isOHOS then
+      stagesOHOS
     else
       {
         x86_64-solaris = stagesNix;
