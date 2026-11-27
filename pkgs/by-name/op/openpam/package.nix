@@ -31,4 +31,13 @@ stdenv.mkDerivation (finalAttrs: {
     maintainers = [ ];
     license = lib.licenses.bsd3;
   };
+}
+// lib.optionalAttrs stdenv.hostPlatform.isOHOS {
+  # OHOS declares its stdio buffer purge function as __fpurge.
+  postPatch = ''
+    substituteInPlace lib/libpam/openpam_ttyconv.c \
+      --replace-fail '#include <stdio.h>' '#include <stdio.h>
+    #include <stdio_ext.h>' \
+      --replace-fail 'fpurge(stdin);' '__fpurge(stdin);'
+  '';
 })

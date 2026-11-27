@@ -40,7 +40,11 @@
   hostname,
   nixosTests,
   withSecurityKey ? !stdenv.hostPlatform.isStatic,
-  withFIDO ? stdenv.hostPlatform.isUnix && !stdenv.hostPlatform.isMusl && withSecurityKey,
+  # The built-in FIDO provider needs libfido2, whose Linux backend requires libudev.
+  withFIDO ? stdenv.hostPlatform.isUnix
+    && !stdenv.hostPlatform.isMusl
+    && !stdenv.hostPlatform.isOHOS
+    && withSecurityKey,
   withPAM ? stdenv.hostPlatform.isLinux && !stdenv.hostPlatform.isStatic,
   # Attempts to mlock the entire sshd process on startup to prevent swapping.
   # Currently disabled when PAM support is enabled due to crashes
