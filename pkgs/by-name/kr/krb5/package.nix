@@ -133,6 +133,11 @@ stdenv.mkDerivation (finalAttrs: {
   # necessary for FreeBSD code path in configure
   + ''
     substituteInPlace ./config/config.guess --replace-fail /usr/bin/uname uname
+  ''
+  # OHOS has res_search but no _res state to look up the primary search domain.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace lib/krb5/os/dnsglue.c \
+      --replace-fail '((_res.defdname == NULL) ? NULL : strdup(_res.defdname))' 'NULL'
   '';
 
   libFolders = [
