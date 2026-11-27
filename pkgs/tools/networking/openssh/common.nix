@@ -161,6 +161,8 @@ stdenv.mkDerivation (finalAttrs: {
     "--with-kerberos5=${lib.getDev krb5}"
   )
   ++ lib.optional stdenv.hostPlatform.isDarwin "--disable-libutil"
+  # HarmonyOS has <shadow.h> but does not provide getspnam().
+  ++ lib.optional stdenv.hostPlatform.isOHOS "--without-shadow"
   ++ lib.optional (!linkOpenssl) "--without-openssl"
   ++ lib.optional withLdns "--with-ldns"
   ++ lib.optional stdenv.hostPlatform.isOpenBSD "--with-bsd-auth"
