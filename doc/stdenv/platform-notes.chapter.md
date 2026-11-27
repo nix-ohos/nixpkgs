@@ -330,3 +330,16 @@ The different target SDK and hooks are mangled based on role:
 
 In static compilation situations, it is possible for the build and host platform to be the same platform but have different SDKs with the same version (one dynamic and one static).
 cc-wrapper and bintools-wrapper take care of handling this distinction.
+
+## HarmonyOS (OpenHarmony) {#sec-ohos}
+
+HarmonyOS PCs are supported as `aarch64-ohos`. Like Darwin, HarmonyOS is its own operating system in Nixpkgs: `stdenv.hostPlatform.isOHOS` is true and `isLinux` is false, so a package is only available there if its `meta.platforms` includes `lib.platforms.ohos` (or `lib.platforms.unix`, or all platforms). Its kernel, HongMeng, provides the Linux system call interface, and toolchains know the platform by the triple `aarch64-unknown-linux-ohos`.
+
+Some things work differently from Linux:
+
+- The C library is the system's, like Darwin's `libSystem`: programs load it from `/lib/ld-musl-aarch64.so.1`, which is also the dynamic linker. `ohos.libc` only holds its headers and the link stubs from the OpenHarmony SDK, and `stdenv.hostPlatform.libc` is `"ohos"`, not `"musl"`. The library is a musl with parts removed (`qsort_r`, thread cancellation, `_res`, `gethostid`, `__freadahead` and others); upstream code often handles the same gaps for Android, so a fix is usually to treat `__OHOS__` alike.
+- HarmonyOS runs only signed ELF files. `ohos.signHook`, part of the standard environment, signs every executable and shared object in a derivation's outputs at the end of the fixup phase, with `ohos.binary-sign-tool`; a file changed after that must be signed again (`ohosSignElf FILE`).
+- A script's interpreter must be a system program, so `ohos.shebangHook` rewrites `#!/nix/store/…/bin/bash` to `#!/usr/bin/env /nix/store/…/bin/bash`. Programs that write scripts at run time (pip, npm and the like) need the same.
+- Nix lives in the private storage of the terminal app (HiShell): the store is `/data/storage/el2/base/files/nix/store` on every device. There is no build sandbox, because the system filters the system calls it needs.
+
+The standard environment (`pkgs/stdenv/ohos`) bootstraps on HarmonyOS from cross-compiled bootstrap files, like FreeBSD's.
