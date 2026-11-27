@@ -22,6 +22,16 @@ stdenv.mkDerivation (finalAttrs: {
 
   postPatch = ''
     substituteInPlace xargs/xargs.c --replace-fail 'char default_cmd[] = "echo";' 'char default_cmd[] = "${lib.getExe' coreutils "echo"}";'
+  ''
+  # gnulib's freadahead() reads stdio internals, through __freadahead() on
+  # musl. HarmonyOS's libc keeps musl's FILE layout but does not export
+  # __freadahead(), so do what it does.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    sed -i '/^#elif defined SLOW_BUT_NO_HACKS/i\
+    #elif defined __OHOS__\
+      struct { unsigned flags; unsigned char *rpos, *rend; } *ohos_fp = (void *) fp;\
+      return ohos_fp->rend ? ohos_fp->rend - ohos_fp->rpos : 0;' lib/freadahead.c
+    grep -q __OHOS__ lib/freadahead.c
   '';
 
   patches = [

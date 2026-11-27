@@ -69,6 +69,17 @@ stdenv.mkDerivation (finalAttrs: {
     sed -i \
       "1aexport ${lib.optionalString stdenv.hostPlatform.isDarwin "DY"}LD_LIBRARY_PATH=$PWD/build_/lib" \
       tests/playTests.sh
+  ''
+  # HarmonyOS's libc has no qsort_r, like Android's: zstd uses it when
+  # _GNU_SOURCE is defined, which it avoids on Android.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace lib/common/zstd_deps.h lib/dictBuilder/cover.c \
+      --replace-fail '!defined(__ANDROID__)' '!defined(__ANDROID__) && !defined(__OHOS__)'
+    substituteInPlace lib/dictBuilder/cover.c \
+      --replace-fail '#include <string.h> /* memset */' '#include <string.h> /* memset */
+    #ifdef __OHOS__
+    #undef _GNU_SOURCE
+    #endif'
   '';
 
   cmakeFlags =

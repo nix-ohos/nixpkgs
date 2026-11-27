@@ -136,7 +136,23 @@ stdenv.mkDerivation (finalAttrs: {
     ''
       sed '2i echo Skipping float sort-ing test && exit 77' -i ./tests/sort/sort-float.sh
     ''
-  );
+  )
+  # gnulib's freadahead() reads stdio internals, through __freadahead() on
+  # musl. HarmonyOS's libc keeps musl's FILE layout but does not export
+  # __freadahead(), so do what it does.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    sed -i '/^#elif defined SLOW_BUT_NO_HACKS/i\
+    #elif defined __OHOS__\
+      struct { unsigned flags; unsigned char *rpos, *rend; } *ohos_fp = (void *) fp;\
+      return ohos_fp->rend ? ohos_fp->rend - ohos_fp->rpos : 0;' lib/freadahead.c
+    grep -q __OHOS__ lib/freadahead.c
+  ''
+  # HarmonyOS's libc has no gethostid(). In single-binary mode every program is
+  # compiled, so hostid.c needs a declaration even when hostid is not built.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace src/hostid.c --replace-fail '#include "system.h"' '#include "system.h"
+    long gethostid (void);'
+  '';
 
   outputs = [
     "out"
@@ -194,7 +210,14 @@ stdenv.mkDerivation (finalAttrs: {
   # the boot time is set to the epoch because the system has no RTC. We
   # explicitly enable it for cases where it can't be detected automatically,
   # such as when cross-compiling.
-  ++ optional stdenv.hostPlatform.isLinux "gl_cv_have_proc_uptime=yes";
+  ++ optional stdenv.hostPlatform.isLinux "gl_cv_have_proc_uptime=yes"
+  ++ optionals stdenv.hostPlatform.isOHOS [
+    # On the HarmonyOS kernel, splice() from a pipe whose data has all been
+    # read fails with EPIPE instead of returning 0, so `echo hi | cat` would
+    # report a broken pipe. coreutils uses splice() where it finds vmsplice().
+    "ac_cv_func_vmsplice=no"
+    "ac_cv_func_gethostid=no"
+  ];
 
   # The tests are known broken on Cygwin
   # (http://article.gmane.org/gmane.comp.gnu.core-utils.bugs/19025),
