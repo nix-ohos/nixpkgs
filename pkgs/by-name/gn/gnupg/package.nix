@@ -29,7 +29,8 @@
   guiSupport ? stdenv.hostPlatform.isDarwin,
   pinentry-gnome3,
   pinentry_mac,
-  withTpm2Tss ? !stdenv.hostPlatform.isDarwin && !enableMinimal,
+  # The optional TPM stack needs a libuuid provider, which is absent on OHOS.
+  withTpm2Tss ? !stdenv.hostPlatform.isDarwin && !stdenv.hostPlatform.isOHOS && !enableMinimal,
   tpm2-tss,
   nixosTests,
 }:
