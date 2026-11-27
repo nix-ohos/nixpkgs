@@ -763,6 +763,12 @@ stdenvNoCC.mkDerivation {
           include '-idirafter' ''${dir} >> $out/nix-support/libc-cflags
         done
       ''
+      # HarmonyOS's libc headers expect __MUSL__, which its own toolchain
+      # defines: without it, <sys/socket.h> and <linux/socket.h> both define
+      # struct sockaddr_storage.
+      + optionalString targetPlatform.isOHOS ''
+        echo "-D__MUSL__" >> $out/nix-support/libc-cflags
+      ''
       + optionalString (libc.w32api or null != null) ''
         include "${systemIncludeFlag}" "${lib.getDev libc.w32api}${
           libc.incdir or "/include/w32api"
