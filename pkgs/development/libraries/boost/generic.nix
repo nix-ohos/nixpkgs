@@ -127,7 +127,13 @@ let
               toString stdenv.hostPlatform.parsed.kernel.execFormat.name
           }"
           "target-os=${
-            if stdenv.hostPlatform.isCygwin then "cygwin" else toString stdenv.hostPlatform.parsed.kernel.name
+            if stdenv.hostPlatform.isCygwin then
+              "cygwin"
+            # B2 has no OHOS target. Use its Linux rules with the OHOS compiler wrapper.
+            else if stdenv.hostPlatform.isOHOS then
+              "linux"
+            else
+              toString stdenv.hostPlatform.parsed.kernel.name
           }"
 
           # adapted from table in boost manual
@@ -154,6 +160,8 @@ let
     ++ lib.optionals stdenv.hostPlatform.isMinGW [
       "threadapi=win32"
     ]
+    # Boost.Locale's POSIX backend needs strfmon_l, which OHOS libc lacks.
+    ++ lib.optional stdenv.hostPlatform.isOHOS "boost.locale.posix=off"
     ++ extraB2Args
   );
 
@@ -324,7 +332,10 @@ stdenv.mkDerivation {
   };
 
   passthru = {
-    inherit boostBuildPatches;
+    # B2 1.89's Linux rules would override the wrapper's OHOS target triple.
+    boostBuildPatches = boostBuildPatches ++ lib.optional (
+      stdenv.hostPlatform.isOHOS && lib.versions.majorMinor version == "1.89"
+    ) ../../../by-name/bo/boost-build/fix-clang-target.patch;
   };
 
   preConfigure =
