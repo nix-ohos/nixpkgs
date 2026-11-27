@@ -71,7 +71,10 @@ stdenv.mkDerivation (
       configureFlags = [
         # See https://dev.gnupg.org/T6257#164567
         "--enable-install-gpg-error-config"
-      ];
+      ]
+      # Avoid weak-symbol pthread detection in posix-lock.c, which probes pthread_cancel
+      # (absent in HarmonyOS libc; pthreads are always in libc).
+      ++ lib.optional stdenv.hostPlatform.isOHOS "gl_cv_have_weak=no";
 
       outputs = [
         "out"
