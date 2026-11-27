@@ -155,6 +155,16 @@ stdenv.mkDerivation (finalAttrs: {
     substituteInPlace contrib/credential/libsecret/Makefile \
         --replace-fail 'pkg-config' "$PKG_CONFIG"
   ''
+  # OHOS has pthread signal masks but no thread cancellation to change around fork().
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace run-command.c \
+      --replace-fail 'CHECK_BUG(pthread_setcancelstate(' '#ifndef __OHOS__
+    CHECK_BUG(pthread_setcancelstate(' \
+      --replace-fail '"disabling cancellation");' '"disabling cancellation");
+    #endif' \
+      --replace-fail '"re-enabling cancellation");' '"re-enabling cancellation");
+    #endif'
+  ''
   + lib.optionalString withSsh ''
     for x in connect.c git-gui/lib/remote_add.tcl ; do
       substituteInPlace "$x" \
