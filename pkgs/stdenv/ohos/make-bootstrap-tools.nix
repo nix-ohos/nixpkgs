@@ -81,6 +81,11 @@ let
         done
         rm -f sign.log
 
+        # The modes Nix gives store files. Once HarmonyOS has run a signed
+        # file, its mode can no longer change, and the unpacked tools run
+        # before Nix registers them. (tar sets the times to 1.)
+        chmod -R a-w .
+
         ${packCmd}
       '';
   nar-all = pack-all "dumpnar . | xz -9 -e -T $NIX_BUILD_CORES > $out";

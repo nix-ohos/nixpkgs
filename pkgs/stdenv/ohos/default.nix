@@ -41,6 +41,7 @@ let
   # They need nothing but the tools in initialPath and binary-sign-tool.
   ohosHooks = [
     ../../os-specific/ohos/hooks/sign-hook.sh
+    ../../os-specific/ohos/hooks/canonicalise-hook.sh
     ../../os-specific/ohos/hooks/shebang-hook.sh
   ];
 

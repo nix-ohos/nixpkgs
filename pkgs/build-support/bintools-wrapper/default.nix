@@ -296,6 +296,14 @@ stdenvNoCC.mkDerivation {
         echo "${libc_lib}" > $out/nix-support/orig-libc
         echo "${libc_dev}" > $out/nix-support/orig-libc-dev
       ''
+      # HarmonyOS runs only signed ELF files, and native builds run programs
+      # they have just linked (configure checks, code generators, tests). So
+      # sign the output right away, with the binary-sign-tool on PATH (see
+      # pkgs/stdenv/ohos); ohos.signHook signs again what the fixup phase
+      # changes. Cross builds do not run what they link.
+      + optionalString (targetPlatform.isOHOS && hostPlatform.isOHOS) ''
+        cp ${./ohos-post-link-hook.sh} $out/nix-support/post-link-hook
+      ''
 
       ##
       ## Dynamic linker support
