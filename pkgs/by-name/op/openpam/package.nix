@@ -34,10 +34,12 @@ stdenv.mkDerivation (finalAttrs: {
 }
 // lib.optionalAttrs stdenv.hostPlatform.isOHOS {
   # OHOS declares its stdio buffer purge function as __fpurge.
+  # Keep the source older than the prebuilt manpage so make install does not need perl.
   postPatch = ''
     substituteInPlace lib/libpam/openpam_ttyconv.c \
       --replace-fail '#include <stdio.h>' '#include <stdio.h>
     #include <stdio_ext.h>' \
       --replace-fail 'fpurge(stdin);' '__fpurge(stdin);'
+    touch -r doc/man/openpam_ttyconv.3 lib/libpam/openpam_ttyconv.c
   '';
 })
