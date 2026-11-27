@@ -61,7 +61,11 @@ stdenv.mkDerivation (finalAttrs: {
         "INITIAL_MARK_STACK_SIZE=${toString initialMarkStackSize}"
       ];
 
-      cflagsExtra = initialMarkStackSizeFlag;
+      # HarmonyOS has no pthread cancellation functions.
+      cflagsExtra = initialMarkStackSizeFlag ++ lib.optionals stdenv.hostPlatform.isOHOS [
+        "NO_CANCEL_SAFE"
+        "GC_NO_PTHREAD_CANCEL"
+      ];
     in
     lib.optionals (cflagsExtra != [ ]) [
       "CFLAGS_EXTRA=${lib.concatMapStringsSep " " defineFlag cflagsExtra}"
