@@ -38,4 +38,12 @@ stdenv.mkDerivation (finalAttrs: {
     license = lib.licenses.lgpl3;
     platforms = lib.platforms.all;
   };
+}
+// lib.optionalAttrs stdenv.hostPlatform.isOHOS {
+  # npth uses pthreads without cancellation, which OHOS libc does not provide.
+  postPatch = ''
+    substituteInPlace configure.ac \
+      --replace-fail 'AC_SEARCH_LIBS([pthread_cancel],[pthread])' 'AC_SEARCH_LIBS([pthread_create],[pthread])' \
+      --replace-fail 'ac_cv_search_pthread_cancel' 'ac_cv_search_pthread_create'
+  '';
 })
