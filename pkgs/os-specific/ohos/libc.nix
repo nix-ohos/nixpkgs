@@ -63,6 +63,11 @@ stdenvNoCC.mkDerivation {
     # declaration for this reason. The headers have CRLF line endings.
     sed -i '/^char \*basename();\r\?$/d' "$out/include/string.h"
     ! grep -q 'basename()' "$out/include/string.h"
+    # CMSG_NXTHDR compares a size_t with a pointer difference, which
+    # -Werror=sign-compare rejects; musl 1.2.4 added the cast.
+    substituteInPlace "$out/include/sys/socket.h" --replace-fail \
+      '>= __MHDR_END(mhdr) - (unsigned char *)(cmsg)' \
+      '>= (size_t)(__MHDR_END(mhdr) - (unsigned char *)(cmsg))'
     runHook postInstall
   '';
 
