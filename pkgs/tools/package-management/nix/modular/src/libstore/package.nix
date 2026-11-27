@@ -39,7 +39,11 @@
   withAWS ?
     # Default is this way because there have been issues building this dependency
     # TODO: aws-crt-cpp is broken on cygwin, find a good way to check that here
-    lib.meta.availableOn stdenv.hostPlatform aws-c-common && !stdenv.hostPlatform.isCygwin,
+    lib.meta.availableOn stdenv.hostPlatform aws-c-common
+    && !stdenv.hostPlatform.isCygwin
+    && !stdenv.hostPlatform.isOHOS,
+
+  ohos,
 }:
 
 mkMesonLibrary (finalAttrs: {
@@ -86,6 +90,14 @@ mkMesonLibrary (finalAttrs: {
   ]
   ++ lib.optionals withSandboxShell [
     (lib.mesonOption "sandbox-shell" sandboxShell)
+  ]
+  # On HarmonyOS, Nix lives in the terminal app's private storage, the same
+  # path on every device.
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    (lib.mesonOption "store-dir" "${ohos.nixPrefix}/store")
+    (lib.mesonOption "localstatedir" "${ohos.nixPrefix}/var")
+    (lib.mesonOption "log-dir" "${ohos.nixPrefix}/var/log/nix")
+    (lib.mesonOption "sysconfdir" "${ohos.nixPrefix}/etc")
   ];
 
   meta = {

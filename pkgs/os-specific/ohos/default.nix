@@ -8,6 +8,11 @@
 }:
 
 lib.makeScope newScope (self: {
+  # Where Nix lives on HarmonyOS: the private storage of the terminal app
+  # (HiShell), at the same path on every device. The root file system is
+  # read-only, so there is no /nix.
+  nixPrefix = "/data/storage/el2/base/files/nix";
+
   binary-sign-tool = self.callPackage ./binary-sign-tool/package.nix { };
 
   sdk = self.callPackage ./sdk.nix { };

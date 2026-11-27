@@ -2,6 +2,7 @@
   lib,
   mkMesonExecutable,
   stdenv,
+  ohos,
 
   nix-store,
   nix-expr,
@@ -59,6 +60,10 @@ mkMesonExecutable (finalAttrs: {
     ]
     ++ lib.optional (lib.versionAtLeast (lib.versions.majorMinor version) "2.35") (
       lib.mesonBool "plugin-c-api" withPluginCApi
+    )
+    # Must match nix-store's.
+    ++ lib.optional stdenv.hostPlatform.isOHOS (
+      lib.mesonOption "localstatedir" "${ohos.nixPrefix}/var"
     );
 
   passthru = {

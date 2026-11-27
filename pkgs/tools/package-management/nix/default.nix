@@ -168,6 +168,11 @@ let
       hash = "sha256-WDx0xknyin7ayQUIA5Zafk2tEySVIVqUZ0RdsQKAN8Q=";
     })
   ];
+
+  # HarmonyOS support: its own system name (aarch64-ohos), and avoiding the
+  # system calls that its seccomp policy answers with SIGSYS. Applied only
+  # there, so that `nix` is not rebuilt for other platforms.
+  ohosPatches = lib.optionals stdenv.hostPlatform.isOHOS [ ./patches/ohos-2.35.patch ];
 in
 lib.makeExtensible (
   self:
@@ -201,7 +206,7 @@ lib.makeExtensible (
             hash = "sha256-9Rv764+TAhZ0mNbjkReNOBHraHHNuMgqILvPi4HHS2c=";
           });
         }).appendPatches
-          [ ];
+          ohosPatches;
 
       nix_2_35 = addTests "nix_2_35" self.nixComponents_2_35.nix-everything;
 

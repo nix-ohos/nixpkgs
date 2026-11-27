@@ -133,6 +133,9 @@ let
           armv6l-linux = "./Configure linux-armv4 -march=armv6";
           armv7l-linux = "./Configure linux-armv4 -march=armv7-a";
           aarch64-darwin = "./Configure darwin64-arm64-cc";
+          # HarmonyOS has the Linux system call interface; `./config` does not
+          # recognise its uname.
+          aarch64-ohos = "./Configure linux-aarch64";
           x86_64-linux = "./Configure linux-x86_64";
           x86_64-solaris = "./Configure solaris64-x86_64-gcc";
           powerpc-linux = "./Configure linux-ppc";

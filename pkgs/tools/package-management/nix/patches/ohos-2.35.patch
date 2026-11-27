@@ -1,0 +1,198 @@
+From 3bf4cd890e46e02c6356673abdcf2b2aaf502f16 Mon Sep 17 00:00:00 2001
+From: sdutwsl <sdutwsl@gmail.com>
+Date: Thu, 26 Nov 2026 17:15:26 +0800
+Subject: [PATCH] feat: support HarmonyOS as aarch64-ohos
+
+---
+ src/libexpr/meson.build                        |  2 +-
+ src/libmain/meson.build                        |  2 ++
+ src/libstore/build/derivation-building-goal.cc |  2 +-
+ src/libstore/derivation-options.cc             |  2 +-
+ src/libstore/filetransfer.cc                   |  3 ++-
+ src/libstore/meson.build                       |  5 ++++-
+ src/libstore/posix-fs-canonicalise.cc          |  5 +++++
+ src/libstore/unix/build/derivation-builder.cc  |  2 +-
+ src/libutil/unix/file-descriptor.cc            |  4 ++--
+ src/libutil/unix/file-system-at.cc             |  3 ++-
+ src/libutil/unix/users.cc                      | 15 +++++++++++++++
+ 11 files changed, 36 insertions(+), 9 deletions(-)
+
+diff --git a/src/libexpr/meson.build b/src/libexpr/meson.build
+index d44a096..3578659 100644
+--- a/src/libexpr/meson.build
++++ b/src/libexpr/meson.build
+@@ -58,7 +58,7 @@ bdw_gc_required = get_option('gc').disable_if(
+   error_message : 'Building with Boehm GC and ASAN is not supported',
+ )
+ 
+-bdw_gc = dependency('bdw-gc', required : bdw_gc_required)
++bdw_gc = dependency('bdw-gc', required : bdw_gc_required, include_type : 'system')
+ if bdw_gc.found()
+   deps_public += bdw_gc
+   foreach funcspec : [
+diff --git a/src/libmain/meson.build b/src/libmain/meson.build
+index 0084643..d7b4f89 100644
+--- a/src/libmain/meson.build
++++ b/src/libmain/meson.build
+@@ -29,6 +29,8 @@ deps_public_maybe_subproject = [
+ ]
+ subdir('nix-meson-build-support/subprojects')
+ 
++deps_private += dependency('libcrypto', 'openssl', version : '>= 1.1.1')
++
+ pubsetbuf_test = '''
+ #include <iostream>
+ 
+diff --git a/src/libstore/build/derivation-building-goal.cc b/src/libstore/build/derivation-building-goal.cc
+index 81612b4..4d58bf8 100644
+--- a/src/libstore/build/derivation-building-goal.cc
++++ b/src/libstore/build/derivation-building-goal.cc
+@@ -214,7 +214,7 @@ Goal::Co DerivationBuildingGoal::gaveUpOnSubstitution(bool storeDerivation)
+                     for (auto * drvStore : {&worker.evalStore, &worker.store})
+                         if (drvStore->isValidPath(depDrvPath))
+                             return deepQueryDerivationOutputMap(worker.store, depDrvPath, drvStore);
+-                    assert(false);
++                    unreachable();
+                 }();
+ 
+                 auto outMapPath = outMap.find(outputName);
+diff --git a/src/libstore/derivation-options.cc b/src/libstore/derivation-options.cc
+index b3d4261..84282ef 100644
+--- a/src/libstore/derivation-options.cc
++++ b/src/libstore/derivation-options.cc
+@@ -93,7 +93,7 @@ DerivationOptions<StorePath> derivationOptionsFromStructuredAttrs(
+         singleDerivedPathOptions,
+         [&](ref<const SingleDerivedPath> drvPath, const std::string & outputName) -> std::optional<StorePath> {
+             // there should be nothing to resolve
+-            assert(false);
++            unreachable();
+         });
+ 
+     /* Since we should never need to call the call back, there should be
+diff --git a/src/libstore/filetransfer.cc b/src/libstore/filetransfer.cc
+index 253f340..d6c1d98 100644
+--- a/src/libstore/filetransfer.cc
++++ b/src/libstore/filetransfer.cc
+@@ -1095,7 +1095,8 @@ struct curlFileTransfer : public FileTransfer
+         auto callback = createInterruptCallback([&]() { stopWorkerThread(); });
+ #endif
+ 
+-#ifdef __linux__
++        // OHOS seccomp can deliver SIGSYS for unshare(CLONE_FS) instead of returning an error.
++#if defined(__linux__) && !defined(__OHOS__)
+         try {
+             tryUnshareFilesystem();
+         } catch (nix::Error & e) {
+diff --git a/src/libstore/meson.build b/src/libstore/meson.build
+index c266f05..7f61877 100644
+--- a/src/libstore/meson.build
++++ b/src/libstore/meson.build
+@@ -25,10 +25,13 @@ configdata_priv.set_quoted('PACKAGE_VERSION', meson.project_version())
+ 
+ subdir('nix-meson-build-support/default-system-cpu')
+ 
++# HarmonyOS reports itself as Linux to Meson, but is its own platform.
++nix_system_os = cxx.get_define('__OHOS__') == '1' ? 'ohos' : host_machine.system()
++
+ # Used in public header.
+ configdata_pub.set_quoted(
+   'NIX_LOCAL_SYSTEM',
+-  nix_system_cpu + '-' + host_machine.system(),
++  nix_system_cpu + '-' + nix_system_os,
+   description : 'This is the system name Nix expects for local running instance of Nix.\n\n' + 'See the "system" setting for additional details',
+ )
+ 
+diff --git a/src/libstore/posix-fs-canonicalise.cc b/src/libstore/posix-fs-canonicalise.cc
+index 9317d30..da0970b 100644
+--- a/src/libstore/posix-fs-canonicalise.cc
++++ b/src/libstore/posix-fs-canonicalise.cc
+@@ -73,6 +73,11 @@ static void canonicalisePathMetaData_(
+             throw SysError("querying extended attributes of %s", PathFmt(path));
+ 
+         for (auto & eaName : tokenizeString<Strings>(std::string(eaBuf.data(), eaSize), std::string("\000", 1))) {
++#ifdef __OHOS__
++            // Keep the isolation label assigned by the OS to app-private files.
++            if (eaName == "security.isolate")
++                continue;
++#endif
+             if (options.ignoredAcls.count(eaName))
+                 continue;
+             if (lremovexattr(path.c_str(), eaName.c_str()) == -1)
+diff --git a/src/libstore/unix/build/derivation-builder.cc b/src/libstore/unix/build/derivation-builder.cc
+index 386d3f8..f06e7d1 100644
+--- a/src/libstore/unix/build/derivation-builder.cc
++++ b/src/libstore/unix/build/derivation-builder.cc
+@@ -1463,7 +1463,7 @@ SingleDrvOutputs DerivationBuilderImpl::registerOutputs()
+                 [&](const DerivationOutput::Deferred &) -> ValidPathInfo {
+                     // No derivation should reach that point without having been
+                     // rewritten first
+-                    assert(false);
++                    unreachable();
+                 },
+ 
+                 [&](const DerivationOutput::Impure & doi) {
+diff --git a/src/libutil/unix/file-descriptor.cc b/src/libutil/unix/file-descriptor.cc
+index dbf8e7d..7cea796 100644
+--- a/src/libutil/unix/file-descriptor.cc
++++ b/src/libutil/unix/file-descriptor.cc
+@@ -85,7 +85,7 @@ void Pipe::create(bool nonBlocking)
+ 
+ //////////////////////////////////////////////////////////////////////
+ 
+-#if defined(__linux__) || defined(__FreeBSD__)
++#if !defined(__OHOS__) && (defined(__linux__) || defined(__FreeBSD__))
+ static int unix_close_range(unsigned int first, unsigned int last, int flags)
+ {
+ #  if !HAVE_CLOSE_RANGE
+@@ -101,7 +101,7 @@ void unix::closeExtraFDs()
+     constexpr int MAX_KEPT_FD = 2;
+     static_assert(std::max({STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO}) == MAX_KEPT_FD);
+ 
+-#if defined(__linux__) || defined(__FreeBSD__)
++#if !defined(__OHOS__) && (defined(__linux__) || defined(__FreeBSD__))
+     // first try to close_range everything we don't care about. if this
+     // returns an error with these parameters we're running on a kernel
+     // that does not implement close_range (i.e. pre 5.9) and fall back
+diff --git a/src/libutil/unix/file-system-at.cc b/src/libutil/unix/file-system-at.cc
+index 8ebb13f..ad3529b 100644
+--- a/src/libutil/unix/file-system-at.cc
++++ b/src/libutil/unix/file-system-at.cc
+@@ -10,7 +10,8 @@
+ #  include <sys/syscall.h> /* pull __NR_* definitions */
+ #endif
+ 
+-#if defined(__linux__) && defined(__NR_openat2)
++// OHOS applications can receive SIGSYS rather than ENOSYS for openat2.
++#if defined(__linux__) && !defined(__OHOS__) && defined(__NR_openat2)
+ #  define HAVE_OPENAT2 1
+ #  include <linux/openat2.h>
+ #else
+diff --git a/src/libutil/unix/users.cc b/src/libutil/unix/users.cc
+index 24ef615..54af866 100644
+--- a/src/libutil/unix/users.cc
++++ b/src/libutil/unix/users.cc
+@@ -37,6 +37,21 @@ std::filesystem::path getHome()
+             // Only use $HOME if doesn't exist or is owned by the current user.
+             try {
+                 auto st = maybeStat(homeDir->c_str());
++#ifdef __OHOS__
++                // The PC user directory is a per-user HMDFS view with synthetic ownership.
++                if (st && st->st_uid != geteuid() && S_ISDIR(st->st_mode)
++                    && geteuid() != 0 && getuid() == geteuid() && getgid() == getegid()
++                    && access(homeDir->c_str(), R_OK | X_OK) == 0) {
++                    const std::filesystem::path userView = "/storage/Users/currentUser";
++                    std::error_code ec;
++                    const auto resolvedHome = std::filesystem::canonical(*homeDir, ec);
++                    if (!ec && isDirOrInDir(resolvedHome, userView)) {
++                        auto view = maybeStat(userView);
++                        if (view && st->st_dev == view->st_dev && st->st_uid == view->st_uid)
++                            return *homeDir;
++                    }
++                }
++#endif
+                 if (st && st->st_uid != geteuid())
+                     unownedUserHomeDir.swap(homeDir);
+             } catch (SysError & e) {
+-- 
+2.56.0
+
