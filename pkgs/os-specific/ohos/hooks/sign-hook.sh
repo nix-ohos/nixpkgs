@@ -7,6 +7,9 @@
 #  2. signs them, since HarmonyOS only runs signed ELF files. This must come
 #     last: any later change to a file invalidates its signature.
 # Set dontOhosSign=1 to skip a derivation.
+#
+# It only needs binary-sign-tool, patchelf, sed and od on PATH, so that the
+# bootstrap stages of pkgs/stdenv/ohos can use it as it is.
 
 postFixupHooks+=(_ohosSignOutputs)
 
@@ -35,15 +38,18 @@ _ohosDropLibc() {
             fi
         fi
     fi
-    # patchelf leaves the old string in .dynstr.
-    @removeReferencesTo@ -t "$libc" "$file"
+    # patchelf leaves the old string in .dynstr; this is what
+    # remove-references-to does.
+    local hash=${libc#"$NIX_STORE"/}
+    hash=${hash%%-*}
+    sed -i -e "s|$hash|eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee|g" "$file"
 }
 
 ohosSignElf() {
     local file="$1" signed log
     signed=$(mktemp "$file.ohos-sign.XXXXXX")
     log=$(mktemp)
-    if ! @signTool@ sign -inFile "$file" -outFile "$signed" -selfSign 1 > "$log" 2>&1 \
+    if ! binary-sign-tool sign -inFile "$file" -outFile "$signed" -selfSign 1 > "$log" 2>&1 \
         || ! grep -q 'success' "$log"; then
         cat "$log" >&2
         rm -f "$signed" "$log"

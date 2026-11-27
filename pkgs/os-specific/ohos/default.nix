@@ -5,7 +5,6 @@
   newScope,
   gnu-config,
   makeSetupHook,
-  removeReferencesTo,
 }:
 
 lib.makeScope newScope (self: {
@@ -24,18 +23,12 @@ lib.makeScope newScope (self: {
   # keeps the libc stub out of their runtime dependencies.
   signHook = makeSetupHook {
     name = "ohos-sign-hook";
-    substitutions = {
-      signTool = lib.getExe self.binary-sign-tool;
-      removeReferencesTo = lib.getExe removeReferencesTo;
-    };
+    propagatedBuildInputs = [ self.binary-sign-tool ];
   } ./hooks/sign-hook.sh;
 
   # Makes scripts run on HarmonyOS, whose kernel only accepts system programs
   # as script interpreters.
-  shebangHook = makeSetupHook {
-    name = "ohos-shebang-hook";
-    substitutions.storeDir = builtins.storeDir;
-  } ./hooks/shebang-hook.sh;
+  shebangHook = makeSetupHook { name = "ohos-shebang-hook"; } ./hooks/shebang-hook.sh;
 
   # config.sub does not know HarmonyOS yet. A separate copy, so that other
   # platforms keep using the unchanged gnu-config.

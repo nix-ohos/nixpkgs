@@ -25,7 +25,7 @@ _ohosPatchShebang() {
     rest=${rest#"${rest%%[! $'\t']*}"}
     interp=${rest%%[ $'\t']*}
     case "$interp" in
-        @storeDir@/*) ;;
+        "$NIX_STORE"/*) ;;
         *) return 0 ;;
     esac
     # Only scripts meant for the device: some outputs carry scripts that run
