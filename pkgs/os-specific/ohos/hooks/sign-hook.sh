@@ -8,8 +8,9 @@
 #     last: any later change to a file invalidates its signature.
 # Set dontOhosSign=1 to skip a derivation.
 #
-# It only needs binary-sign-tool, patchelf, objcopy, grep, sed and od on PATH,
-# so that the bootstrap stages of pkgs/stdenv/ohos can use it as it is.
+# It only needs binary-sign-tool, patchelf, grep, sed and od on PATH (and
+# objcopy to replace a signature), so that the bootstrap stages of
+# pkgs/stdenv/ohos can use it as it is.
 
 postFixupHooks+=(_ohosSignOutputs)
 
@@ -45,25 +46,37 @@ _ohosDropLibc() {
     sed -i -e "s|$hash|eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee|g" "$file"
 }
 
-ohosSignElf() {
-    local file="$1" signed log
-    # Native builds sign at link time already (see bintools-wrapper), and
-    # binary-sign-tool does not replace an existing signature.
-    if grep -qa '\.codesign' "$file"; then
-        "${OBJCOPY:-objcopy}" --remove-section=.codesign "$file"
-    fi
+_ohosSignOnce() {
+    local file="$1" log="$2" signed
     signed=$(mktemp "$file.ohos-sign.XXXXXX")
-    log=$(mktemp)
-    if ! binary-sign-tool sign -inFile "$file" -outFile "$signed" -selfSign 1 > "$log" 2>&1 \
-        || ! grep -q 'success' "$log"; then
-        cat "$log" >&2
-        rm -f "$signed" "$log"
-        echo "ohos-sign: failed to sign $file" >&2
+    if binary-sign-tool sign -inFile "$file" -outFile "$signed" -selfSign 1 > "$log" 2>&1 \
+        && grep -q 'success' "$log"; then
+        chmod --reference="$file" "$signed"
+        mv -f "$signed" "$file"
+    else
+        rm -f "$signed"
         return 1
     fi
-    chmod --reference="$file" "$signed"
-    mv -f "$signed" "$file"
+}
+
+ohosSignElf() {
+    local file="$1" log objcopy="${OBJCOPY:-objcopy}"
+    log=$(mktemp)
+    # binary-sign-tool replaces an existing signature only while .codesign is
+    # the last section; native builds sign at link time already (see
+    # bintools-wrapper), and strip can move it. Then drop it and sign again.
+    if _ohosSignOnce "$file" "$log" \
+        || { grep -q 'section already exists' "$log" \
+            && command -v "$objcopy" > /dev/null \
+            && "$objcopy" --remove-section=.codesign "$file" \
+            && _ohosSignOnce "$file" "$log"; }; then
+        rm -f "$log"
+        return 0
+    fi
+    cat "$log" >&2
     rm -f "$log"
+    echo "ohos-sign: failed to sign $file" >&2
+    return 1
 }
 
 _ohosSignOutputs() {
