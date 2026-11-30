@@ -91,6 +91,32 @@ let
     guessPatch = ../../os-specific/ohos/config-guess.patch;
   };
 
+  # Runs scripts in user space during builds (see
+  # pkgs/os-specific/ohos/exec): HarmonyOS hangs executing a script whose
+  # interpreter is not a system program. Stage 0 builds it with the bootstrap
+  # compiler directly; it has no references.
+  bootstrapExec = derivation {
+    inherit system;
+    name = "ohos-exec-bootstrap";
+    builder = "${bootstrapArchive}/bin/bash";
+    args = [
+      "-c"
+      ''
+        set -e
+        mkdir -p "$out/lib"
+        clang --target=aarch64-unknown-linux-ohos -nostdinc \
+          -isystem "$archive/lib/clang/${llvmVersion}/include" -isystem "$archive/include" \
+          -D__MUSL__ -O2 -Wall -fPIC -shared -nostdlib -fuse-ld=lld \
+          -o "$out/lib/libohos-exec.so" "$src" -L"$archive/lib" -lc
+        binary-sign-tool sign -inFile "$out/lib/libohos-exec.so" \
+          -outFile "$out/lib/libohos-exec.so" -selfSign 1 > /dev/null
+      ''
+    ];
+    PATH = "${bootstrapArchive}/bin";
+    archive = bootstrapArchive;
+    src = ../../os-specific/ohos/exec/exec.c;
+  };
+
   linkBootstrap =
     attrs:
     derivation (
@@ -263,6 +289,8 @@ let
       ];
       shell = "${prevStage.bashNonInteractive}/bin/bash";
       extraNativeBuildInputs = ohosHooks ++ [ prevStage.ohos.updateAutotoolsGnuConfigScriptsHook ];
+      # Read by make-derivation.nix.
+      extraAttrs.__ohosExecLibrary = "${prevStage.ohos.exec}/lib/libohos-exec.so";
       stdenvNoCC = genericStdenv {
         inherit
           initialPath
@@ -273,7 +301,7 @@ let
         buildPlatform = localSystem;
         hostPlatform = localSystem;
         targetPlatform = localSystem;
-        inherit extraNativeBuildInputs;
+        inherit extraNativeBuildInputs extraAttrs;
         cc = null;
       };
       fetchurlBoot = import ../../build-support/fetchurl {
@@ -341,7 +369,7 @@ let
         buildPlatform = localSystem;
         hostPlatform = localSystem;
         targetPlatform = localSystem;
-        inherit extraNativeBuildInputs;
+        inherit extraNativeBuildInputs extraAttrs;
         overrides = overrides prevStage;
         preHook = ''
           export NIX_ENFORCE_PURITY="''${NIX_ENFORCE_PURITY-1}"
@@ -358,6 +386,7 @@ let
   bootstrapStage = bootstrapTools // {
     ohos = bootstrapTools.ohos // {
       updateAutotoolsGnuConfigScriptsHook = bootstrapConfigScriptsHook;
+      exec = bootstrapExec;
       libc = linkBootstrap {
         name = "ohos-libc";
         paths = [

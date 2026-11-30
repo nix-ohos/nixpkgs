@@ -14,33 +14,10 @@
 # derivations that only have a buildCommand (writeShellScript, runCommand).
 # Set dontOhosPatchShebangs=1 to skip a derivation.
 #
-# Builds on the device also run scripts during the build (configure, ...)
-# after patchShebangs has pointed them at the store, so patchShebangs is
-# wrapped too: the files it patched get the same treatment right away.
+# Scripts that run during native builds are taken care of by
+# ../exec, which the stdenv preloads.
 
 exitHooks+=(_ohosPatchShebangs)
-# After all setup hooks, so that patchShebangs is defined.
-postHooks+=(_ohosWrapPatchShebangs)
-
-_ohosWrapPatchShebangs() {
-    declare -F patchShebangs > /dev/null || return 0
-    declare -F _ohosOrigPatchShebangs > /dev/null && return 0
-    eval "_ohosOrigPatchShebangs()$(declare -f patchShebangs | tail -n +2)"
-    patchShebangs() {
-        _ohosOrigPatchShebangs "$@" || return
-        [ -z "${dontOhosPatchShebangs-}" ] || return 0
-        local arg file
-        for arg in "$@"; do
-            case "$arg" in
-                --build | --host | --update | --) continue ;;
-            esac
-            [ -e "$arg" ] || continue
-            while IFS= read -r -d '' file; do
-                _ohosPatchShebang "$file" || return 1
-            done < <(find "$arg" -type f -perm -0100 -print0)
-        done
-    }
-}
 
 _ohosPatchShebang() {
     local file="$1" magic line rest interp args new tmp

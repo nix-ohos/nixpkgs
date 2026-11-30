@@ -30,6 +30,10 @@ lib.makeScope newScope (self: {
   # as script interpreters.
   shebangHook = makeSetupHook { name = "ohos-shebang-hook"; } ./hooks/shebang-hook.sh;
 
+  # The same for scripts that run during native builds, which the stdenv
+  # preloads it into.
+  exec = self.callPackage ./exec/package.nix { };
+
   # config.sub does not know HarmonyOS yet. A separate copy, so that other
   # platforms keep using the unchanged gnu-config.
   gnu-config = gnu-config.overrideAttrs (old: {

@@ -322,6 +322,7 @@ let
 
   stdenvHasCC = stdenv.hasCC;
   stdenvShell = stdenv.shell;
+  ohosExecLibrary = stdenv.__ohosExecLibrary or null;
 
   buildPlatformSystem = buildPlatform.system;
   buildIsDarwin = buildPlatform.isDarwin;
@@ -960,8 +961,15 @@ let
       );
 
     let
-      env' =
+      env'' =
         if attrs ? meta.mainProgram then env // { NIX_MAIN_PROGRAM = attrs.meta.mainProgram; } else env;
+      # The native HarmonyOS stdenv preloads a library into every build that
+      # runs scripts in user space (pkgs/os-specific/ohos/exec).
+      env' =
+        if ohosExecLibrary != null && !(env ? LD_PRELOAD) && !(attrs ? LD_PRELOAD) then
+          env'' // { LD_PRELOAD = ohosExecLibrary; }
+        else
+          env'';
 
       derivationArg = makeDerivationArgument (
         removeAttrs attrs argumentAttrsToRemove
