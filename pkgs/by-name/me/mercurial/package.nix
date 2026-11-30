@@ -6,7 +6,9 @@
   makeWrapper,
   gettext,
   installShellFiles,
-  re2Support ? true,
+  # On HarmonyOS, google-re2's test dependencies (numpy, and with it BLAS and
+  # a Fortran compiler) are not available yet.
+  re2Support ? !stdenv.hostPlatform.isOHOS,
   rustSupport ? stdenv.hostPlatform.isLinux,
   cargo,
   rustPlatform,
