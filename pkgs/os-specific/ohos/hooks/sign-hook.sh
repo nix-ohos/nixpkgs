@@ -12,7 +12,12 @@
 # objcopy to replace a signature), so that the bootstrap stages of
 # pkgs/stdenv/ohos can use it as it is.
 
-postFixupHooks+=(_ohosSignOutputs)
+# Registered once every setup hook has been sourced, so that it runs after
+# the fixups they add (multiple-outputs.sh, autoPatchelfHook, ...).
+postHooks+=(_ohosSignOutputsRegister)
+_ohosSignOutputsRegister() {
+    postFixupHooks+=(_ohosSignOutputs)
+}
 
 _ohosElfType() {
     # Prints "<e_type> <e_machine>" of a little-endian ELF file.

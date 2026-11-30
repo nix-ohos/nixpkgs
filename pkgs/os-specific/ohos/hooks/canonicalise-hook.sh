@@ -5,7 +5,12 @@
 # the metadata of store files. So set it now, after ohos.signHook.
 # Native builds only: cross builds do not run what they build.
 
-postFixupHooks+=(_ohosCanonicaliseOutputs)
+# Registered once every setup hook has been sourced, so that it runs after
+# the fixups they add (multiple-outputs.sh, autoPatchelfHook, ...).
+postHooks+=(_ohosCanonicaliseOutputsRegister)
+_ohosCanonicaliseOutputsRegister() {
+    postFixupHooks+=(_ohosCanonicaliseOutputs)
+}
 
 _ohosCanonicaliseOutputs() {
     local output dir
