@@ -202,6 +202,8 @@ let
         name = "llvm-bintools";
         paths = map (p: "bin/" + p) [
           "ld"
+          # The name clang runs for HarmonyOS, which defaults to lld.
+          "ld.lld"
           "ar"
           "nm"
           "objcopy"
