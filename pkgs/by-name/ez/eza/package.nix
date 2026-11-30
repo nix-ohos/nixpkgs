@@ -7,6 +7,7 @@
   rustPlatform,
   cmake,
   pandoc,
+  lowdown,
   pkg-config,
   libgit2,
   zlib,
@@ -17,6 +18,11 @@
   exaAlias ? true,
 }:
 
+let
+  # Pandoc needs GHC, which cannot bootstrap on native HarmonyOS.
+  useLowdown = stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS;
+  renderManPage = if useLowdown then "lowdown -s -T man" else "pandoc --standalone -f markdown -t man";
+in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "eza";
   version = "0.23.5";
@@ -38,7 +44,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     cmake
     pkg-config
     installShellFiles
-    pandoc
+    (if useLowdown then lowdown else pandoc)
   ];
   buildInputs = [
     libgit2
@@ -56,7 +62,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   postInstall = ''
     for page in eza.1 eza_colors.5 eza_colors-explanation.5; do
       sed "s/\$version/v${finalAttrs.version}/g" "man/$page.md" |
-        pandoc --standalone -f markdown -t man >"man/$page"
+        ${renderManPage} >"man/$page"
     done
     installManPage man/eza.1 man/eza_colors.5 man/eza_colors-explanation.5
     installShellCompletion \
