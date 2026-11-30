@@ -76,7 +76,7 @@ let
       ''mkdir -p "$out/nix-support" && sed "s|@gnu_config@|$gnuConfig|g" "$hook" > "$out/nix-support/setup-hook"''
     ];
     PATH = "${bootstrapArchive}/bin";
-    hook = ../../build-support/setup-hooks/update-autotools-gnu-config-scripts.sh;
+    hook = ../../os-specific/ohos/hooks/update-gnu-config.sh;
     gnuConfig = "${bootstrapArchive}/share/gnu-config";
   };
 

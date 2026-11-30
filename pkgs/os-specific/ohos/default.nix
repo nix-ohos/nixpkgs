@@ -45,5 +45,5 @@ lib.makeScope newScope (self: {
     name = "update-autotools-gnu-config-scripts-hook";
     substitutions.gnu_config = self.gnu-config;
     meta.license = lib.licenses.mit;
-  } ../../build-support/setup-hooks/update-autotools-gnu-config-scripts.sh;
+  } ./hooks/update-gnu-config.sh;
 })

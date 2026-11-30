@@ -113,9 +113,7 @@ let
           lib.getExe (pkgs.writeShellScriptBin "exec" ''exec "$@"'')
         else if final.isWindows then
           "${wine}/bin/wine"
-        else if
-          (final.isLinux || final.isOHOS) && pkgs.stdenv.hostPlatform.isLinux && final.qemuArch != null
-        then
+        else if final.isLinux && pkgs.stdenv.hostPlatform.isLinux && final.qemuArch != null then
           "${pkgs.qemu-user}/bin/qemu-${final.qemuArch}"
         else if final.isWasi then
           "${pkgs.wasmtime}/bin/wasmtime"
@@ -440,8 +438,7 @@ let
 
         # whether final.emulator pkgs.pkgsStatic works
         staticEmulatorAvailable =
-          pkgs:
-          final.emulatorAvailable pkgs && (final.isLinux || final.isOHOS || final.isWasi || final.isMmix);
+          pkgs: final.emulatorAvailable pkgs && (final.isLinux || final.isWasi || final.isMmix);
 
         emulator =
           pkgs:
