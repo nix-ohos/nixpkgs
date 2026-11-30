@@ -91,10 +91,10 @@ let
     guessPatch = ../../os-specific/ohos/config-guess.patch;
   };
 
-  # Runs scripts in user space during builds (see
-  # pkgs/os-specific/ohos/exec): HarmonyOS hangs executing a script whose
-  # interpreter is not a system program. Stage 0 builds it with the bootstrap
-  # compiler directly; it has no references.
+  # Runs scripts in user space during builds, and the shell that preloads it
+  # (see pkgs/os-specific/ohos/exec): HarmonyOS hangs executing a script whose
+  # interpreter is not a system program. Stage 0 builds them with the
+  # bootstrap compiler directly.
   bootstrapExec = derivation {
     inherit system;
     name = "ohos-exec-bootstrap";
@@ -104,17 +104,25 @@ let
       ''
         set -e
         mkdir -p "$out/lib"
-        clang --target=aarch64-unknown-linux-ohos -nostdinc \
-          -isystem "$archive/lib/clang/${llvmVersion}/include" -isystem "$archive/include" \
-          -D__MUSL__ -O2 -Wall -fPIC -shared -nostdlib -fuse-ld=lld \
-          -o "$out/lib/libohos-exec.so" "$src" -L"$archive/lib" -lc
-        binary-sign-tool sign -inFile "$out/lib/libohos-exec.so" \
-          -outFile "$out/lib/libohos-exec.so" -selfSign 1 > /dev/null
+        mkdir -p "$out/bin"
+        cc() {
+          clang --target=aarch64-unknown-linux-ohos -nostdinc \
+            -isystem "$archive/lib/clang/${llvmVersion}/include" -isystem "$archive/include" \
+            -D__MUSL__ -O2 -Wall -fuse-ld=lld "$@" -L"$archive/lib" -lc
+        }
+        cc -fPIC -shared -nostdlib -o "$out/lib/libohos-exec.so" "$execSrc"
+        cc -nostdlib "$archive/lib/Scrt1.o" "$archive/lib/crti.o" -o "$out/bin/bash" \
+          -DBASH="\"$archive/bin/bash\"" -DLIBRARY="\"$out/lib/libohos-exec.so\"" "$bashSrc" \
+          "$archive/lib/crtn.o" -Wl,-dynamic-linker,/lib/ld-musl-aarch64.so.1 -pie -fPIE
+        for f in "$out/lib/libohos-exec.so" "$out/bin/bash"; do
+          binary-sign-tool sign -inFile "$f" -outFile "$f" -selfSign 1 > /dev/null
+        done
       ''
     ];
     PATH = "${bootstrapArchive}/bin";
     archive = bootstrapArchive;
-    src = ../../os-specific/ohos/exec/exec.c;
+    execSrc = ../../os-specific/ohos/exec/exec.c;
+    bashSrc = ../../os-specific/ohos/exec/bash.c;
   };
 
   linkBootstrap =
@@ -287,10 +295,9 @@ let
         bzip2
         ohos.binary-sign-tool
       ];
-      shell = "${prevStage.bashNonInteractive}/bin/bash";
+      # bash, started with ohos.exec preloaded.
+      shell = "${prevStage.ohos.exec}/bin/bash";
       extraNativeBuildInputs = ohosHooks ++ [ prevStage.ohos.updateAutotoolsGnuConfigScriptsHook ];
-      # Read by make-derivation.nix.
-      extraAttrs.__ohosExecLibrary = "${prevStage.ohos.exec}/lib/libohos-exec.so";
       stdenvNoCC = genericStdenv {
         inherit
           initialPath
@@ -301,7 +308,7 @@ let
         buildPlatform = localSystem;
         hostPlatform = localSystem;
         targetPlatform = localSystem;
-        inherit extraNativeBuildInputs extraAttrs;
+        inherit extraNativeBuildInputs;
         cc = null;
       };
       fetchurlBoot = import ../../build-support/fetchurl {
@@ -369,7 +376,7 @@ let
         buildPlatform = localSystem;
         hostPlatform = localSystem;
         targetPlatform = localSystem;
-        inherit extraNativeBuildInputs extraAttrs;
+        inherit extraNativeBuildInputs;
         overrides = overrides prevStage;
         preHook = ''
           export NIX_ENFORCE_PURITY="''${NIX_ENFORCE_PURITY-1}"
