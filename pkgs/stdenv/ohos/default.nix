@@ -301,9 +301,13 @@ let
           libunwind
         ];
         extraBuildCommands = mkExtraBuildCommands prevStage.llvmPackages.clang-unwrapped compiler-rt;
-        # As clangUseLLVM in pkgs/development/compilers/llvm/common.
+        # As clangUseLLVM in pkgs/development/compilers/llvm/common, and with
+        # the wrapped linker first: clang looks for ld.lld next to itself
+        # before PATH, and in the bootstrap tools the unwrapped one is there,
+        # which would skip the wrapper's signing and rpath.
         nixSupport = {
           cc-cflags = [
+            "-B${bintools}/bin"
             "-rtlib=compiler-rt"
             "-Wno-unused-command-line-argument"
             "-B${compiler-rt}/lib"
