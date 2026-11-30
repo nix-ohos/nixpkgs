@@ -169,7 +169,8 @@ let
     })
   ];
 
-  # HarmonyOS support: its own system name (aarch64-ohos), and avoiding the
+  # HarmonyOS support (the source changes of our Nix branch): its own system
+  # name (aarch64-ohos), replacing files the system has locked, and avoiding the
   # system calls that its seccomp policy answers with SIGSYS. Applied only
   # there, so that `nix` is not rebuilt for other platforms.
   ohosPatches = lib.optionals stdenv.hostPlatform.isOHOS [ ./patches/ohos-2.35.patch ];
