@@ -44,6 +44,15 @@ buildGoModule (finalAttrs: {
   # It is used as the build date given by gh --version.
   postPatch = ''
     export SOURCE_DATE_EPOCH=$(cat SOURCE_DATE_EPOCH)
+  ''
+  # Cross-compiling Go sets GO_EXTLINK_ENABLED=1, which causes the build-host
+  # helper script/build to invoke the target $CC on a build-arch object file;
+  # link the pure-Go helper internally instead.
+  + lib.optionalString (stdenv.hostPlatform.isOHOS && stdenv.buildPlatform != stdenv.hostPlatform) ''
+    substituteInPlace Makefile \
+      --replace-fail \
+        'GOOS= GOARCH= GOARM= GOFLAGS= CGO_ENABLED= go build -o $@ $<' \
+        'GOOS= GOARCH= GOARM= GOFLAGS= CGO_ENABLED=0 go build -ldflags=-linkmode=internal -o $@ $<'
   '';
 
   makeFlags = [
