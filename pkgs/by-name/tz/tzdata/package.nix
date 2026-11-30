@@ -149,4 +149,13 @@ stdenv.mkDerivation (finalAttrs: {
       fpletz
     ];
   };
+}
+// lib.optionalAttrs stdenv.hostPlatform.isOHOS {
+  # HarmonyOS refuses hard links with EACCES; let zic fall back to symlinks
+  # as it does for EPERM.
+  postPatch = ''
+    substituteInPlace zic.c --replace-fail \
+      'if (link_errno == ENOSYS || link_errno == EPERM)' \
+      'if (link_errno == ENOSYS || link_errno == EPERM || link_errno == EACCES)'
+  '';
 })
