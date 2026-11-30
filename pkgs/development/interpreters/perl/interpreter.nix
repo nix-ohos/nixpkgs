@@ -154,12 +154,6 @@ stdenv.mkDerivation (
           ''
       )
       + replaceVendoredPerlDistributions
-      # Like Android, HarmonyOS has LC_ADDRESS but none of glibc's
-      # _NL_ADDRESS_* langinfo items.
-      + lib.optionalString stdenv.hostPlatform.isOHOS ''
-        substituteInPlace perl_langinfo.h \
-          --replace-fail '#if defined(__ANDROID__) ||' '#if defined(__ANDROID__) || defined(__OHOS__) ||'
-      ''
       + ''
         # Perl's build system uses the src variable, and its value may end up in
         # the output in some cases (when cross-compiling).
