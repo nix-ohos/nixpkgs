@@ -5,6 +5,7 @@
   wrapRustc,
   bash,
   curl,
+  openssl,
   zlib,
   autoPatchelfHook,
   gcc,
@@ -23,7 +24,7 @@ let
 in
 
 rec {
-  rustc-unwrapped = stdenv.mkDerivation {
+  rustc-unwrapped = stdenv.mkDerivation ({
     pname = "rustc-${versionType}";
 
     inherit version;
@@ -45,7 +46,9 @@ rec {
     buildInputs = [
       bash
     ]
-    ++ lib.optional (!stdenv.hostPlatform.isDarwin && !stdenv.hostPlatform.isFreeBSD) gcc.cc.lib
+    ++ lib.optional (
+      !stdenv.hostPlatform.isDarwin && !stdenv.hostPlatform.isFreeBSD && !stdenv.hostPlatform.isOHOS
+    ) gcc.cc.lib
     ++ lib.optional (!stdenv.hostPlatform.isDarwin) zlib;
 
     strictDeps = true;
@@ -122,7 +125,9 @@ rec {
         "x86_64-openbsd"
         "i686-windows"
         "x86_64-windows"
-      ];
+      ]
+      # Rust distributes both the standard library and host tools for HarmonyOS.
+      ++ lib.platforms.ohos;
       targetPlatforms = targetPlatformsWithHostTools ++ [
         # Platforms without host tools from
         # https://doc.rust-lang.org/nightly/rustc/platform-support.html
@@ -146,7 +151,11 @@ rec {
         lib.systems.inspect.patterns.isMips64n32
       ];
     };
-  };
+  }
+  // lib.optionalAttrs stdenv.hostPlatform.isOHOS {
+    # The official compiler uses the system's libc++ ABI.
+    autoPatchelfIgnoreMissingDeps = [ "libc++_shared.so" ];
+  });
 
   rustc = wrapRustc rustc-unwrapped;
 
@@ -174,7 +183,14 @@ rec {
     buildInputs = [
       bash
     ]
-    ++ lib.optional (!stdenv.hostPlatform.isDarwin && !stdenv.hostPlatform.isFreeBSD) gcc.cc.lib;
+    ++ lib.optional (
+      !stdenv.hostPlatform.isDarwin && !stdenv.hostPlatform.isFreeBSD && !stdenv.hostPlatform.isOHOS
+    ) gcc.cc.lib
+    # The official HarmonyOS Cargo dynamically links OpenSSL and zlib.
+    ++ lib.optionals stdenv.hostPlatform.isOHOS [
+      openssl
+      zlib
+    ];
 
     strictDeps = true;
     __structuredAttrs = true;

@@ -77,6 +77,7 @@ import ./default.nix
       armv7-unknown-linux-gnueabihf = "c010d536ee8302593a82e52dc53153e62bf9b7eae0025e4f9bd0b57754d4608d";
       aarch64-unknown-linux-gnu = "95dabd6b3a6c7114646e067a36f512cbbf03eb09bec8b0dbef454aa2c721c364";
       aarch64-unknown-linux-musl = "62d8efe59297d0620a585035630525e985015b0d14eb8ec71f567abd2d0b0da8";
+      aarch64-unknown-linux-ohos = "700c5cd60186ff2568654fc809a38714ef628fe172e863e05360c7a389fac407";
       x86_64-apple-darwin = "9ff5711ddd7df2e535094406c12e4244cb2aa90c65ddc260467d1d3c51b36e80";
       aarch64-apple-darwin = "bff12b7c3f257e2b0ed6f3f22b6345ef8462762680b26b5ae0cd8e1ed4c1c135";
       powerpc64-unknown-linux-gnu = "13016ff6b67a08147487ad5242d44c02ee5d26c174c812a88f738ab542d99da1";

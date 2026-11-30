@@ -1,5 +1,7 @@
 {
   lib,
+  stdenv,
+  ohos,
   gitSupport ? true,
   fetchFromGitHub,
   rustPlatform,
@@ -90,4 +92,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
     ];
     platforms = with lib.platforms; unix ++ windows;
   };
+}
+// lib.optionalAttrs stdenv.hostPlatform.isOHOS {
+  # iana-time-zone uses the system Time Service. Link against its SDK stub from
+  # a build directory to keep the stub out of the runtime search path.
+  preBuild = ''
+    sdkLibDir=${ohos.sdk}/sysroot/usr/lib/${stdenv.hostPlatform.parsed.cpu.name}-linux-ohos
+    stubDir="$TMPDIR/ohos-time-service"
+    mkdir -p "$stubDir"
+    cp "$sdkLibDir/libtime_service_ndk.so" "$stubDir/"
+    export NIX_LDFLAGS+=" -L$stubDir"
+  '';
 })
