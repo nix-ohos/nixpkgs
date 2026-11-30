@@ -85,4 +85,12 @@ rustPlatform.buildRustPackage (finalAttrs: {
     ];
     mainProgram = "starship";
   };
+}
+// lib.optionalAttrs stdenv.hostPlatform.isOHOS {
+  # OHOS exports POSIX strerror_r under its original name, unlike glibc.
+  postPatch = ''
+    substituteInPlace "$cargoDepsCopy"/source-registry-*/errno-0.2.8/src/unix.rs \
+      --replace-fail '#[cfg_attr(target_os = "linux", link_name = "__xpg_strerror_r")]' \
+        '#[cfg_attr(all(target_os = "linux", not(target_env = "ohos")), link_name = "__xpg_strerror_r")]'
+  '';
 })

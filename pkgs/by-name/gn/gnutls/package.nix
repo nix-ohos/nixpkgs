@@ -47,9 +47,11 @@ let
 
   # XXX: Gnulib's `test-select' fails on FreeBSD:
   # https://hydra.nixos.org/build/2962084/nixlog/1/raw .
+  # The native test suite needs net-tools and util-linux, which are unavailable on OHOS.
   doCheck =
     !stdenv.hostPlatform.isFreeBSD
     && !stdenv.hostPlatform.isDarwin
+    && !stdenv.hostPlatform.isOHOS
     && stdenv.buildPlatform == stdenv.hostPlatform;
 
   inherit (stdenv.hostPlatform) isDarwin;

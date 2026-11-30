@@ -53,8 +53,8 @@ buildGoModule (finalAttrs: {
     runHook postInstall
   '';
 
-  nativeCheckInputs = [
-    fish
+  # Fish's native test dependencies do not yet evaluate on HarmonyOS.
+  nativeCheckInputs = lib.optional (!stdenv.hostPlatform.isOHOS) fish ++ [
     zsh
     writableTmpDirAsHomeHook
   ];
@@ -62,7 +62,7 @@ buildGoModule (finalAttrs: {
   checkPhase = ''
     runHook preCheck
 
-    make test-go test-bash test-fish test-zsh
+    make test-go test-bash ${lib.optionalString (!stdenv.hostPlatform.isOHOS) "test-fish "}test-zsh
 
     runHook postCheck
   '';
