@@ -8,6 +8,9 @@
 }:
 let
   sysrootFlag = lib.optionalString (sysroot != null) "--sysroot ${sysroot}";
+  # The official HarmonyOS bootstrap archive ships rustc without rustdoc.
+  allowMissingRustdoc =
+    rustc-unwrapped.stdenv.hostPlatform.isOHOS && rustc-unwrapped.pname == "rustc-bootstrap";
 
   # Upstream rustc still assumes that musl = static[1].  The fix for
   # this is to disable crt-static by default for non-static musl
@@ -59,7 +62,7 @@ runCommand "${rustc-unwrapped.pname}-wrapper-${rustc-unwrapped.version}"
   ''
     mkdir -p $out/bin
     ln -s ${rustc-unwrapped}/bin/* $out/bin
-    rm $out/bin/{rustc,rustdoc}
+    rm ${lib.optionalString allowMissingRustdoc "-f "}$out/bin/{rustc,rustdoc}
     substitute ${./rustc-wrapper.sh} $out/bin/rustc \
       --replace-fail "@shell@" ${lib.escapeShellArg shell} \
       --replace-fail "@sysrootFlag@" ${lib.escapeShellArg sysrootFlag} \
@@ -73,7 +76,11 @@ runCommand "${rustc-unwrapped.pname}-wrapper-${rustc-unwrapped.version}"
       --replace-fail "@prog@" ${lib.escapeShellArg rustc-unwrapped}/bin/rustdoc \
       --replace-fail "@extraFlagsVar@" "NIX_RUSTDOCFLAGS"
     chmod +x $out/bin/{rustc,rustdoc}
-    ${lib.concatMapStrings (output: "ln -s ${rustc-unwrapped.${output}} \$${output}\n") (
+    ${lib.optionalString allowMissingRustdoc ''
+      if [ ! -x ${rustc-unwrapped}/bin/rustdoc ]; then
+        rm "$out/bin/rustdoc"
+      fi
+    ''}${lib.concatMapStrings (output: "ln -s ${rustc-unwrapped.${output}} \$${output}\n") (
       lib.remove "out" rustc-unwrapped.outputs
     )}
   ''

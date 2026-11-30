@@ -15,6 +15,7 @@ PLATFORMS=(
   armv7-unknown-linux-gnueabihf
   aarch64-unknown-linux-gnu
   aarch64-unknown-linux-musl
+  aarch64-unknown-linux-ohos
   x86_64-apple-darwin
   aarch64-apple-darwin
   powerpc64-unknown-linux-gnu
