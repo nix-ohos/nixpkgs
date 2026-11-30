@@ -154,6 +154,17 @@ stdenv.mkDerivation (
           ''
       )
       + replaceVendoredPerlDistributions
+      + lib.optionalString stdenv.hostPlatform.isOHOS ''
+        # OHOS declares the GNU locale categories but lacks their nl_langinfo items.
+        substituteInPlace perl_langinfo.h \
+          --replace-fail 'defined(__ANDROID__) || ! defined(HAS_NL_LANGINFO)' \
+            'defined(__ANDROID__) || defined(__OHOS__) || ! defined(HAS_NL_LANGINFO)'
+        for category in ADDRESS IDENTIFICATION MEASUREMENT NAME PAPER TELEPHONE; do
+          substituteInPlace locale_table.h \
+            --replace-fail "defined(NO_LOCALE_$category)" \
+              "defined(NO_LOCALE_$category) || defined(__OHOS__)"
+        done
+      ''
       + ''
         # Perl's build system uses the src variable, and its value may end up in
         # the output in some cases (when cross-compiling).
