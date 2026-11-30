@@ -64,20 +64,31 @@ let
     inherit (bootstrapFiles) bootstrapTools;
   };
 
-  # Configure scripts get the platform as aarch64-unknown-linux-ohos, which
-  # only an updated config.sub knows (see pkgs/os-specific/ohos/default.nix).
-  # Stage 0 has no package set to build the hook in yet.
+  # Configure scripts need a config.sub and config.guess that know HarmonyOS
+  # (see ohos.gnu-config in pkgs/os-specific/ohos/default.nix). Stage 0 has no
+  # package set to build that in yet, so it takes the copies in the bootstrap
+  # tools, and applies the config.guess patch if they predate it.
   bootstrapConfigScriptsHook = derivation {
     inherit system;
     name = "update-autotools-gnu-config-scripts-hook";
     builder = "${bootstrapArchive}/bin/bash";
     args = [
       "-c"
-      ''mkdir -p "$out/nix-support" && sed "s|@gnu_config@|$gnuConfig|g" "$hook" > "$out/nix-support/setup-hook"''
+      ''
+        set -e
+        mkdir -p "$out/nix-support" "$out/share/gnu-config"
+        cp "$archiveGnuConfig/config.sub" "$archiveGnuConfig/config.guess" "$out/share/gnu-config/"
+        chmod u+w "$out/share/gnu-config/config.guess"
+        if ! grep -q HarmonyOS "$out/share/gnu-config/config.guess"; then
+          patch -p1 -d "$out/share/gnu-config" < "$guessPatch"
+        fi
+        sed "s|@gnu_config@|$out/share/gnu-config|g" "$hook" > "$out/nix-support/setup-hook"
+      ''
     ];
     PATH = "${bootstrapArchive}/bin";
     hook = ../../os-specific/ohos/hooks/update-gnu-config.sh;
-    gnuConfig = "${bootstrapArchive}/share/gnu-config";
+    archiveGnuConfig = "${bootstrapArchive}/share/gnu-config";
+    guessPatch = ../../os-specific/ohos/config-guess.patch;
   };
 
   linkBootstrap =

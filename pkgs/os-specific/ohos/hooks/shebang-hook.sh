@@ -86,6 +86,9 @@ _ohosPatchShebang() {
         tail -n +2 "$file"
     } > "$tmp"
     chmod --reference="$file" "$tmp"
+    # Keep the timestamp, as patchShebangs does, so make does not think
+    # generated files are out of date.
+    touch --reference="$file" "$tmp"
     mv -f "$tmp" "$file"
 }
 

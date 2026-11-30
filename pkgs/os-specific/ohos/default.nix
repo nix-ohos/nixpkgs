@@ -38,6 +38,8 @@ lib.makeScope newScope (self: {
         --replace-fail 'llvm* | musl* | newlib*' 'llvm* | musl* | ohos* | newlib*' \
         --replace-fail 'linux-mlibc*- | linux-musl*- | linux-newlib*-' \
                        'linux-mlibc*- | linux-musl*- | linux-ohos*- | linux-newlib*-'
+      # Native builds: `uname -s` is HarmonyOS.
+      patch -p1 < ${./config-guess.patch}
     '';
   });
 

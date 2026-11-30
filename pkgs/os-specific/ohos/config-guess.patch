@@ -1,0 +1,12 @@
+--- a/config.guess	2026-11-30 10:52:59.664919371 +0800
++++ b/config.guess	2026-11-30 10:52:59.683134577 +0800
+@@ -981,6 +981,9 @@
+     *:Minix:*:*)
+ 	GUESS=$UNAME_MACHINE-unknown-minix
+ 	;;
++    aarch64:HarmonyOS:*:*)
++	GUESS=aarch64-unknown-linux-ohos
++	;;
+     aarch64:Linux:*:*)
+ 	set_cc_for_build
+ 	CPU=$UNAME_MACHINE

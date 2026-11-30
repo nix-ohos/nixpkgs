@@ -8,8 +8,8 @@
 #     last: any later change to a file invalidates its signature.
 # Set dontOhosSign=1 to skip a derivation.
 #
-# It only needs binary-sign-tool, patchelf, sed and od on PATH, so that the
-# bootstrap stages of pkgs/stdenv/ohos can use it as it is.
+# It only needs binary-sign-tool, patchelf, objcopy, grep, sed and od on PATH,
+# so that the bootstrap stages of pkgs/stdenv/ohos can use it as it is.
 
 postFixupHooks+=(_ohosSignOutputs)
 
@@ -47,6 +47,11 @@ _ohosDropLibc() {
 
 ohosSignElf() {
     local file="$1" signed log
+    # Native builds sign at link time already (see bintools-wrapper), and
+    # binary-sign-tool does not replace an existing signature.
+    if grep -qa '\.codesign' "$file"; then
+        "${OBJCOPY:-objcopy}" --remove-section=.codesign "$file"
+    fi
     signed=$(mktemp "$file.ohos-sign.XXXXXX")
     log=$(mktemp)
     if ! binary-sign-tool sign -inFile "$file" -outFile "$signed" -selfSign 1 > "$log" 2>&1 \
