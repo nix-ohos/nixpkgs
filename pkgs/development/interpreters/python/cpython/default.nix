@@ -473,6 +473,13 @@ stdenv.mkDerivation (finalAttrs: {
     + optionalString mimetypesSupport ''
       substituteInPlace Lib/mimetypes.py \
         --replace-fail "@mime-types@" "${mailcap}"
+    ''
+    + optionalString stdenv.hostPlatform.isOHOS ''
+      # HarmonyOS's ld-musl keeps DT_NEEDED libraries out of dlopen()'s symbol
+      # scope unless marked DF_1_GLOBAL; export libpython globally so C
+      # extension modules resolve Py* symbols without linking libpython.
+      substituteInPlace Makefile.pre.in \
+        --replace-fail '$(BLDSHARED) -Wl,-h$(INSTSONAME)' '$(BLDSHARED) -Wl,-h$(INSTSONAME) -Wl,-z,global'
     '';
 
   env = {

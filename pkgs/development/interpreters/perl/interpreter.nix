@@ -164,6 +164,19 @@ stdenv.mkDerivation (
         # Perl's build system uses the src variable, and its value may end up in
         # the output in some cases (when cross-compiling).
         unset src
+      ''
+      + lib.optionalString stdenv.hostPlatform.isOHOS ''
+        # Like Android, OHOS <locale.h> defines GNU LC_* categories while
+        # <langinfo.h> omits the matching _NL_* constants.
+        substituteInPlace perl_langinfo.h \
+          --replace-fail 'defined(__ANDROID__)' '(defined(__ANDROID__) || defined(__OHOS__))'
+      ''
+      + lib.optionalString (stdenv.hostPlatform.isOHOS && !crossCompiling) ''
+        # HarmonyOS's ld-musl keeps DT_NEEDED libraries out of dlopen()'s symbol
+        # scope unless marked DF_1_GLOBAL; export libperl globally when built
+        # with -Duseshrplib so XS modules resolve Perl_* symbols.
+        substituteInPlace Makefile.SH \
+          --replace-fail "shrpldflags='\$(LDDLFLAGS)'" "shrpldflags='\$(LDDLFLAGS) -Wl,-z,global'"
       '';
 
     # Build a thread-safe Perl with a dynamic libperl.so.  We need the
