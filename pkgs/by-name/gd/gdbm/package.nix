@@ -46,6 +46,11 @@ stdenv.mkDerivation (finalAttrs: {
                      '_LDADD = ../compat/libgdbm_compat.la ../src/libgdbm.la'
     substituteInPlace tests/testsuite.at
       --replace-fail 'm4_include([dbmfetch03.at])' ""
+  ''
+  # HarmonyOS has no hard links; skip the two tests that make one (exit 77).
+  + lib.optionalString stdenv.buildPlatform.isOHOS ''
+    substituteInPlace tests/testsuite \
+      --replace-fail 'ln test.pag test.dir' 'ln test.pag test.dir || exit 77'
   '';
 
   # create symlinks for compatibility
