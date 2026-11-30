@@ -5542,6 +5542,7 @@ with pkgs;
         "nblibc"
         "wasilibc"
         "fblibc"
+        "ohos"
       ]
     then
       libcIconv pkgs.libc
