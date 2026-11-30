@@ -68,6 +68,10 @@ stdenvNoCC.mkDerivation {
     substituteInPlace "$out/include/sys/socket.h" --replace-fail \
       '>= __MHDR_END(mhdr) - (unsigned char *)(cmsg)' \
       '>= (size_t)(__MHDR_END(mhdr) - (unsigned char *)(cmsg))'
+    # __assert_fail does not return, as musl declares it; otherwise a
+    # function ending in assert(false) warns about a missing return.
+    sed -i 's/^void __assert_fail (/_Noreturn void __assert_fail (/' "$out/include/assert.h"
+    grep -q '^_Noreturn void __assert_fail' "$out/include/assert.h"
     runHook postInstall
   '';
 
