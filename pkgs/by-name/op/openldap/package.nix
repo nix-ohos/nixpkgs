@@ -87,7 +87,11 @@ stdenv.mkDerivation (finalAttrs: {
   ]
   ++ lib.optional stdenv.hostPlatform.isFreeBSD "--with-pic";
 
-  env.NIX_CFLAGS_COMPILE = toString [ "-DLDAPI_SOCK=\"/run/openldap/ldapi\"" ];
+  env.NIX_CFLAGS_COMPILE = toString (
+    [ "-DLDAPI_SOCK=\"/run/openldap/ldapi\"" ]
+    # HarmonyOS libc lacks robust pthread mutex functions (pthread_mutexattr_setrobust / pthread_mutex_consistent).
+    ++ lib.optional stdenv.hostPlatform.isOHOS "-DMDB_USE_ROBUST=0"
+  );
 
   makeFlags = [
     "CC=${stdenv.cc.targetPrefix}cc"

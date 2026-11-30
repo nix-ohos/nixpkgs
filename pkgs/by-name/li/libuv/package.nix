@@ -179,6 +179,11 @@ stdenv.mkDerivation (finalAttrs: {
 
   preConfigure = ''
     LIBTOOLIZE=libtoolize ./autogen.sh
+  ''
+  # autogen.sh copies automake's config.sub after updateAutotoolsGnuConfigScriptsPhase;
+  # refresh it so config.sub recognizes aarch64-unknown-linux-ohos.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    updateAutotoolsGnuConfigScriptsPhase
   '';
 
   enableParallelBuilding = true;

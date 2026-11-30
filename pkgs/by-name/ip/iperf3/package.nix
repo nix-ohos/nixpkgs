@@ -50,4 +50,17 @@ stdenv.mkDerivation (finalAttrs: {
     mainProgram = "iperf3";
     maintainers = with lib.maintainers; [ fpletz ];
   };
+}
+// lib.optionalAttrs stdenv.hostPlatform.isOHOS {
+  # HarmonyOS libc defines the PTHREAD_CANCEL_* constants but omits the
+  # pthread_cancel/pthread_setcancel* functions; reuse the Android fallback.
+  postPatch = ''
+    substituteInPlace src/iperf_pthread.c src/iperf_pthread.h \
+      --replace-fail 'defined(__ANDROID__)' '(defined(__ANDROID__) || defined(__OHOS__))'
+    substituteInPlace src/iperf_pthread.h \
+      --replace-fail '/* Adding missing' '#ifdef __ANDROID__
+    /* Adding missing' \
+      --replace-fail 'int pthread_setcanceltype' '#endif
+    int pthread_setcanceltype'
+  '';
 })

@@ -92,13 +92,20 @@ stdenv.mkDerivation rec {
   ++ lib.optionals (stdenv.targetPlatform.useLLVM or false) [
     "--disable-sample"
     "CFLAGS=-DTIME_WITH_SYS_TIME"
-  ];
+  ]
+  # The useLLVM CFLAGS assignment above overwrites the isClang -std=gnu17 flag,
+  # causing C23 to reject K&R definitions in lib/md5.c on HarmonyOS.
+  ++ lib.optional stdenv.hostPlatform.isOHOS "CFLAGS=-std=gnu17";
 
   makeFlags = lib.optionals enableMySQL [ "CFLAGS=-I${libmysqlclient.dev}/include/mysql" ];
 
-  env = lib.optionalAttrs stdenv.cc.isGNU {
-    NIX_CFLAGS_COMPILE = "-Wno-error=implicit-function-declaration";
-  };
+  env =
+    lib.optionalAttrs stdenv.cc.isGNU {
+      NIX_CFLAGS_COMPILE = "-Wno-error=implicit-function-declaration";
+    }
+    // lib.optionalAttrs stdenv.hostPlatform.isOHOS {
+      NIX_CFLAGS_COMPILE = "-DTIME_WITH_SYS_TIME";
+    };
 
   installFlags = lib.optionals stdenv.hostPlatform.isDarwin [
     "framedir=$(out)/Library/Frameworks/SASL2.framework"

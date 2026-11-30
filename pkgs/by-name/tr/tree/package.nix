@@ -61,4 +61,11 @@ stdenv.mkDerivation (finalAttrs: {
     maintainers = with lib.maintainers; [ nickcao ];
     mainProgram = "tree";
   };
+}
+// lib.optionalAttrs stdenv.hostPlatform.isOHOS {
+  # HarmonyOS libc lacks strverscmp; use tree's bundled fallback as on Android.
+  postPatch = ''
+    substituteInPlace strverscmp.c tree.h \
+      --replace-fail 'defined(__ANDROID__)' '(defined(__ANDROID__) || defined(__OHOS__))'
+  '';
 })
