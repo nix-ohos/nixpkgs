@@ -33,13 +33,18 @@
   fetchpatch,
 }@args:
 let
+  isNativeOHOS =
+    stdenv.hostPlatform.isOHOS
+    && stdenv.buildPlatform == stdenv.hostPlatform
+    && stdenv.hostPlatform == stdenv.targetPlatform;
+
   llvmSharedFor =
     pkgSet:
     pkgSet.llvmPackages_23.libllvm.override (
       {
         enableSharedLibraries = true;
       }
-      // lib.optionalAttrs (stdenv.targetPlatform.useLLVM or false) {
+      // lib.optionalAttrs ((stdenv.targetPlatform.useLLVM or false) && !isNativeOHOS) {
         # Force LLVM to compile using clang + LLVM libs when targeting pkgsLLVM
         stdenv = pkgSet.stdenv.override {
           allowedRequisites = null;
