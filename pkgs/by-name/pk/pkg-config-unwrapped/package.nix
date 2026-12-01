@@ -40,6 +40,11 @@ stdenv.mkDerivation (finalAttrs: {
     ''
     + lib.optionalString (!vanilla) ''
       rm -f check/check-requires-private check/check-gtk check/missing
+    ''
+    # HarmonyOS has no hard links; the host-prefixed name becomes a symlink.
+    + lib.optionalString stdenv.hostPlatform.isOHOS ''
+      substituteInPlace Makefile.in \
+        --replace-fail '$(LN) -f pkg-config$(EXEEXT) $(host_tool)' '$(LN_S) -f pkg-config$(EXEEXT) $(host_tool)'
     '';
 
   buildInputs = [ libiconv ];
