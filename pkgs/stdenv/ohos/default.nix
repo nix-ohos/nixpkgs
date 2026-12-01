@@ -531,6 +531,29 @@ in
     overrides = prevStage: self: super: {
       __bootstrapArchive = bootstrapArchive;
       fetchurl = prevStage.fetchurlReal;
+      # Reuse the LLVM tools built for the stdenv instead of building them
+      # again, as the Darwin stdenv does; a device takes hours for each.
+      llvmPackages_21 =
+        let
+          llvm = super.llvmPackages_21;
+          bootstrapLLVM = prevStage.llvmPackages_21;
+          override =
+            args:
+            (llvm.override args).overrideScope (
+              finalLLVM: _:
+              {
+                inherit (bootstrapLLVM) libllvm;
+                libclang = bootstrapLLVM.libclang.override { inherit (finalLLVM) libllvm; };
+                lld = bootstrapLLVM.lld.override { inherit (finalLLVM) libllvm; };
+              }
+              // lib.optionalAttrs (super.stdenv.targetPlatform == localSystem) {
+                bintools-unwrapped = bootstrapLLVM.bintools-unwrapped.override {
+                  inherit (finalLLVM) llvm lld;
+                };
+              }
+            );
+        in
+        lib.makeOverridable (lib.mirrorFunctionArgs llvm.override override) { };
       ohos = super.ohos.overrideScope (
         self': super': {
           inherit (prevStage.ohos) sdk libc;
