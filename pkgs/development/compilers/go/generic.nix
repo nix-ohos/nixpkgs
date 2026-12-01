@@ -51,8 +51,8 @@ lib.extendMkDerivation {
       ''
       + lib.optionalString stdenv.hostPlatform.isOHOS ''
         # Bake the host HarmonyOS binary-sign-tool path into the linker/buildid
-        # signer so internally linked ELFs are signed.
-        substituteInPlace src/cmd/internal/codesign/ohos.go \
+        # signer and bootstrap script so internally linked ELFs are signed.
+        substituteInPlace src/cmd/internal/codesign/ohos.go src/make.bash \
           --replace-fail '@ohosSignTool@' '${lib.getExe ohos.binary-sign-tool}'
       '';
 
@@ -79,6 +79,8 @@ lib.extendMkDerivation {
         # HarmonyOS refuses to exec unsigned ELFs; sign internally linked
         # binaries in cmd/link (and re-sign after buildid rewrites).
         ./ohos-sign-internal-link.patch
+        # Sign cmd/dist and toolchain1 built by the unpatched GOROOT_BOOTSTRAP.
+        ./ohos-sign-bootstrap.patch
       ];
 
       env = {
@@ -154,6 +156,10 @@ lib.extendMkDerivation {
           # patched linker at the buildPlatform binary-sign-tool instead of the
           # baked-in hostPlatform one.
           export GO_OHOS_SIGN_TOOL=${lib.getExe buildPackages.ohos.binary-sign-tool}
+        ''}${lib.optionalString (stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS) ''
+          # Native build on HarmonyOS: make.bash and cmd/dist must sign
+          # cmd/dist/dist and toolchain1 (built by the unpatched GOROOT_BOOTSTRAP).
+          export GO_OHOS_BOOTSTRAP_SIGN_TOOL=${lib.getExe buildPackages.ohos.binary-sign-tool}
         ''}
         ulimit -a
 
