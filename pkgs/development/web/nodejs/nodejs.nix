@@ -77,6 +77,8 @@ let
       "ios"
     else if platform.isAndroid then
       "android"
+    else if platform.isOHOS then
+      "openharmony"
     else if platform.isWindows then
       "win"
     else if platform.isDarwin then
@@ -125,7 +127,11 @@ let
     if majorVersion == "24" then "24.14.0" else "25.4"
   );
   useSharedNBytes = lib.versionAtLeast version (if majorVersion == "24" then "24.14.0" else "25.5");
-  useSharedLief = lib.versionAtLeast version "25.6";
+  # The shared LIEF package excludes OHOS, and Node defaults to disabling LIEF on OpenHarmony.
+  useSharedLief = lib.versionAtLeast version "25.6" && !stdenv.hostPlatform.isOHOS;
+  # Bundle libuv with uvwasi on OHOS so addons can resolve libuv symbols from bin/node.
+  # The standalone libuv also runs tests that require hard links on its build filesystem.
+  useSharedLibuv = !stdenv.hostPlatform.isOHOS;
   useSharedMerve = lib.versionAtLeast version (if majorVersion == "24" then "24.14.0" else "25.6.1");
   useSharedSQLite = lib.versionAtLeast version "22.5";
   useSharedTemporal = lib.versionAtLeast version "26";
@@ -134,15 +140,14 @@ let
   sharedLibDeps = {
     inherit
       brotli
-      libuv
       nghttp2
       openssl
-      uvwasi
       zlib
       ;
     cares = c-ares;
     http-parser = llhttp;
   }
+  // (lib.optionalAttrs useSharedLibuv { inherit libuv uvwasi; })
   // (lib.optionalAttrs useSharedAbseilAndHighway {
     abseil = abseil-cpp;
     highway = libhwy;
@@ -418,6 +423,14 @@ let
               "test-process-euid-egid"
               "test-process-uid-gid"
             ]
+            ++ lib.optionals stdenv.hostPlatform.isOHOS [
+              # These cases require hard links or expect EEXIST from link(2).
+              "test-fs-error-messages.js"
+              "test-fs-link.js"
+              "test-fs-promises.js"
+              "test-trace-events-fs-async.js"
+              "test-trace-events-fs-sync.js"
+            ]
             ++ lib.optional (majorVersion == "22") "test-runner-watch-mode"
             ++ lib.optionals stdenv.hostPlatform.is32bit [
               # utime (actually utimensat) fails with EINVAL on 2038 timestamp
@@ -545,6 +558,8 @@ let
               "{bytecode_builtins_list_generator,mksnapshot,torque,gen-regexp-special-case}"
             else
               "{bytecode_builtins_list_generator,mksnapshot,torque,node_js2c,gen-regexp-special-case}";
+          # OHOS locks executed ELF files, and fixup still needs to modify the installed copy.
+          completionNode = if stdenv.hostPlatform.isOHOS then "out/Release/node" else "$out/bin/node";
         in
         lib.optionalString (stdenv.hostPlatform == stdenv.buildPlatform) ''
           mkdir -p $dev/bin
@@ -553,7 +568,7 @@ let
         + ''
 
           ${lib.optionalString canExecute ''
-            $out/bin/node --completion-bash > node.bash
+            ${completionNode} --completion-bash > node.bash
             installShellCompletion node.bash
           ''}
 
@@ -565,11 +580,14 @@ let
             # node-gyp expects these headers in node_prefix (i.e. $out); the list matches
             # upstream's tools/install.py. Copied rather than linked so $out does
             # not depend on the -dev outputs (and through them zlib-static, openssl-bin).
-            ''
+            lib.optionalString useSharedLibuv ''
               cp -R ${lib.getDev libuv}/include/* $out/include/node/
+            ''
+            + ''
               cp -R ${lib.getDev openssl}/include/openssl $out/include/node/
               cp ${lib.getDev zlib}/include/{zconf,zlib}.h $out/include/node/
-            ''}
+            ''
+          }
 
           # assemble a static v8 library and put it in the 'libv8' output
           mkdir -p $libv8/lib
@@ -652,6 +670,7 @@ let
           (lib.lists.intersectLists (
             lib.platforms.linux ++ lib.platforms.darwin ++ lib.platforms.freebsd
           ) lib.platforms.littleEndian)
+          ++ lib.platforms.ohos
           ++ [ "s390x-linux" ];
         # This broken condition is likely too conservative. Feel free to loosen it if it works.
         broken =

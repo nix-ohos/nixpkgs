@@ -43,10 +43,13 @@ buildNodejs {
       ./use-correct-env-in-tests.patch
       ./bin-sh-node-run-v22.patch
       ./use-nix-codesign.patch
-
+    ]
+    ++ lib.optionals (!stdenv.hostPlatform.isOHOS) [
+      # OHOS builds with the bundled libuv 1.52 and its original IPv6 parsing rules.
       # TODO: remove once support for libuv 1.53+ has landed upstream
       ./fix-libuv-1.53-support.patch
-
+    ]
+    ++ [
       # TODO: remove once https://github.com/nodejs/node/pull/66735 in included in a release
       ./gtest-integration-fix.patch
     ]
