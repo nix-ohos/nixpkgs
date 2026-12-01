@@ -52,6 +52,16 @@ let
     concatStringsSep
     ;
   useLLVM = stdenv.targetPlatform.useLLVM or false;
+  isNativeOHOS =
+    stdenv.hostPlatform.isOHOS
+    && stdenv.buildPlatform == stdenv.hostPlatform
+    && stdenv.hostPlatform == stdenv.targetPlatform;
+  libunwind =
+    if isNativeOHOS then
+      # Use the same unwinder as the native compiler wrapper.
+      stdenv.__bootPackages.llvmPackages.libunwind
+    else
+      llvmPackages.libunwind;
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "${targetPackages.stdenv.cc.targetPrefix}rustc";
@@ -411,7 +421,7 @@ stdenv.mkDerivation (finalAttrs: {
     zlib
   ]
   ++ optional (!withBundledLLVM) llvmShared.lib
-  ++ optional (useLLVM && !withBundledLLVM) llvmPackages.libunwind;
+  ++ optional (useLLVM && !withBundledLLVM) libunwind;
 
   strictDeps = true;
 
