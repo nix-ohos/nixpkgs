@@ -519,8 +519,9 @@ in
             libunwind
             libcxx
             ;
-          # Its test suite takes long on a device, and needs more Python
-          # packages; the final stage's LLVM runs it.
+          # Its test suite takes long on a device and needs more Python
+          # packages. The final package set reuses this LLVM, so run the
+          # suite with an explicit test build when needed.
           libllvm = super'.libllvm.overrideAttrs { doCheck = false; };
         }
       );
@@ -542,7 +543,13 @@ in
             (llvm.override args).overrideScope (
               finalLLVM: _:
               {
-                inherit (bootstrapLLVM) libllvm;
+                inherit (bootstrapLLVM)
+                  libllvm
+                  compiler-rt-no-libc
+                  compiler-rt
+                  libunwind
+                  libcxx
+                  ;
                 libclang = bootstrapLLVM.libclang.override { inherit (finalLLVM) libllvm; };
                 lld = bootstrapLLVM.lld.override { inherit (finalLLVM) libllvm; };
               }
