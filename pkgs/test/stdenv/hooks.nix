@@ -30,13 +30,13 @@
         [[ -e $out/share/man/small-man.1.gz ]]
       '';
     };
-  # test based on stage0 to minimize rebuilds
+  # Use stage0 where available. HarmonyOS exposes its early tools through stdenv.
   make-symlinks-relative =
     (derivation {
       name = "test-make-symlinks-relative";
       system = stdenv.system;
-      builder = "${initialBash}/bin/bash";
-      inherit initialPath;
+      builder = if stdenv.buildPlatform.isOHOS then stdenv.shell else "${initialBash}/bin/bash";
+      initialPath = if stdenv.buildPlatform.isOHOS then stdenv.initialPath else initialPath;
       outputs = [
         "out"
         "out2"

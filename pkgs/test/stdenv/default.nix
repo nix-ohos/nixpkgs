@@ -460,7 +460,9 @@ in
     name = "test-cc-wrapper-substitutions";
     stdenv' = bootStdenv;
   };
-
+}
+# HarmonyOS bootstraps Clang, and its kernel rejects strace's ptrace calls.
+// lib.optionalAttrs (!stdenv.hostPlatform.isOHOS) {
   tests-stdenv-gcc-stageCompare = pkgs.callPackage ./gcc-stageCompare.nix { };
 
   ensure-no-execve-in-setup-sh =
@@ -505,7 +507,8 @@ in
     // {
       meta = { };
     };
-
+}
+// {
   structuredAttrsByDefault = lib.recurseIntoAttrs {
 
     hooks = lib.recurseIntoAttrs (

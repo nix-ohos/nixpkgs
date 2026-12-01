@@ -17,6 +17,21 @@ let
   earlyFindutils = stdenv.__bootPackages.stdenv.__bootPackages.findutils or pkgs.findutils;
   earlySed = stdenv.__bootPackages.stdenv.__bootPackages.gnused or pkgs.gnused;
 
+  nativeOHOS = stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS;
+  # patchShebangs finds Bash on initialPath. On OHOS, stdenv.shell is the build wrapper.
+  initialTool =
+    name:
+    lib.findFirst (
+      pkg: lib.getName pkg == name
+    ) (throw "${name} is missing from initialPath") stdenv.initialPath;
+  ohosBash = "${initialTool "bash"}/bin/bash";
+  firstLineIs = line: "head -n 1 $out/bin/test | grep -Fxq ${lib.escapeShellArg line}";
+  patchedBashAssertion =
+    if nativeOHOS then
+      firstLineIs "#!/usr/bin/env ${ohosBash}"
+    else
+      "grep '^#!${stdenv.shell}' $out/bin/test > /dev/null";
+
   tests = {
     bad-shebang = stdenv.mkDerivation {
       name = "bad-shebang";
@@ -30,7 +45,7 @@ let
         dontPatchShebangs=
       '';
       passthru = {
-        assertion = "grep '^#!${stdenv.shell}' $out/bin/test > /dev/null";
+        assertion = patchedBashAssertion;
       };
     };
 
@@ -63,7 +78,7 @@ let
         dontPatchShebangs=1
       '';
       passthru = {
-        assertion = "grep '^#!${stdenv.shell}' $out/bin/test > /dev/null";
+        assertion = patchedBashAssertion;
       };
     };
 
@@ -79,7 +94,12 @@ let
         dontPatchShebangs=
       '';
       passthru = {
-        assertion = "grep -v '^#!${pkgs.coreutils}/bin/env -S ${stdenv.shell} --posix' $out/bin/test > /dev/null";
+        # The OHOS hook leaves store env -S in place because the system env lacks -S.
+        assertion =
+          if nativeOHOS then
+            firstLineIs "#!${initialTool "coreutils"}/bin/env -S ${ohosBash} --posix"
+          else
+            "grep -v '^#!${pkgs.coreutils}/bin/env -S ${stdenv.shell} --posix' $out/bin/test > /dev/null";
       };
     };
 
@@ -94,7 +114,7 @@ let
         dontPatchShebangs=
       '';
       passthru = {
-        assertion = "grep '^#!${stdenv.shell}' $out/bin/test > /dev/null";
+        assertion = patchedBashAssertion;
       };
     };
 
