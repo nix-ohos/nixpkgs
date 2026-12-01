@@ -1,0 +1,252 @@
+diff --git a/src/cmd/buildid/buildid.go b/src/cmd/buildid/buildid.go
+index a16b96f..48e0eb0 100644
+--- a/src/cmd/buildid/buildid.go
++++ b/src/cmd/buildid/buildid.go
+@@ -12,6 +12,7 @@ import (
+ 	"strings"
+ 
+ 	"cmd/internal/buildid"
++	"cmd/internal/codesign"
+ 	"cmd/internal/telemetry/counter"
+ )
+ 
+@@ -81,4 +82,9 @@ func main() {
+ 	if err := f.Close(); err != nil {
+ 		log.Fatal(err)
+ 	}
++	if codesign.HasOHOSCodeSign(file) {
++		if err := codesign.SignOHOS(file); err != nil {
++			log.Fatal(err)
++		}
++	}
+ }
+diff --git a/src/cmd/go/internal/work/buildid.go b/src/cmd/go/internal/work/buildid.go
+index 584c1ac..1d2607a 100644
+--- a/src/cmd/go/internal/work/buildid.go
++++ b/src/cmd/go/internal/work/buildid.go
+@@ -18,6 +18,7 @@ import (
+ 	"cmd/go/internal/fsys"
+ 	"cmd/go/internal/str"
+ 	"cmd/internal/buildid"
++	"cmd/internal/codesign"
+ 	"cmd/internal/pathcache"
+ 	"cmd/internal/quoted"
+ 	"cmd/internal/telemetry/counter"
+@@ -726,6 +727,13 @@ func (b *Builder) updateBuildID(a *Action, target string) error {
+ 	if err := w.Close(); err != nil {
+ 		return err
+ 	}
++	// Re-sign HarmonyOS binaries whose build ID was rewritten in place,
++	// which invalidates the .codesign Merkle tree over page 0.
++	if a.Mode == "link" && codesign.HasOHOSCodeSign(target) {
++		if err := codesign.SignOHOS(target); err != nil {
++			return err
++		}
++	}
+ 
+ 	// Cache package builds, and cache executable builds if
+ 	// executable caching was requested. Executables are not
+diff --git a/src/cmd/internal/buildid/rewrite.go b/src/cmd/internal/buildid/rewrite.go
+index cee40b0..353c407 100644
+--- a/src/cmd/internal/buildid/rewrite.go
++++ b/src/cmd/internal/buildid/rewrite.go
+@@ -40,6 +40,9 @@ func FindAndHash(r io.Reader, id string, bufSize int) (matches []int64, hash [32
+ 	// itself), including the buildid. So the buildid cannot contain the signature.
+ 	r = excludeMachoCodeSignature(r)
+ 
++	// On HarmonyOS, exclude the ELF .codesign section for the same reason.
++	r = excludeELFCodeSignature(r, r0)
++
+ 	// With the "-B gobuildid" linker option (which will be the default on some
+ 	// platforms), the host build ID (GNU build ID, Mach-O UUID) depends on the
+ 	// Go buildid. So ignore the host build ID, to avoid convergence problem.
+@@ -133,6 +136,30 @@ func excludeMachoCodeSignature(r io.Reader) io.Reader {
+ 	return &excludedReader{r, 0, int64(cmd.Dataoff), int64(cmd.Dataoff + cmd.Datasize)}
+ }
+ 
++func excludeELFCodeSignature(r, r0 io.Reader) io.Reader {
++	off, sz, ok := findELFCodeSignature(r0)
++	if !ok {
++		return r
++	}
++	return &excludedReader{r, 0, off, off + sz}
++}
++
++func findELFCodeSignature(r io.Reader) (offset int64, size int64, ok bool) {
++	ra, ok := r.(io.ReaderAt)
++	if !ok {
++		return 0, 0, false
++	}
++	ef, err := elf.NewFile(ra)
++	if err != nil {
++		return 0, 0, false
++	}
++	sect := ef.Section(".codesign")
++	if sect == nil {
++		return 0, 0, false
++	}
++	return int64(sect.Offset), int64(sect.Size), true
++}
++
+ func excludeHostBuildID(r, r0 io.Reader) io.Reader {
+ 	off, sz, ok := findHostBuildID(r0)
+ 	if !ok {
+diff --git a/src/cmd/internal/codesign/ohos.go b/src/cmd/internal/codesign/ohos.go
+new file mode 100644
+index 0000000..34be011
+--- /dev/null
++++ b/src/cmd/internal/codesign/ohos.go
+@@ -0,0 +1,127 @@
++// Copyright 2026 The Go Authors. All rights reserved.
++// Use of this source code is governed by a BSD-style
++// license that can be found in the LICENSE file.
++
++package codesign
++
++import (
++	"debug/elf"
++	"fmt"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"strings"
++)
++
++// defaultOHOSSignTool is filled in at build time with the host binary-sign-tool path.
++const defaultOHOSSignTool = "@ohosSignTool@"
++
++// OHOSSignTool returns the configured HarmonyOS binary-sign-tool path.
++// GO_OHOS_SIGN_TOOL overrides the build-time default (setting it to empty disables signing).
++func OHOSSignTool() string {
++	if tool, ok := os.LookupEnv("GO_OHOS_SIGN_TOOL"); ok {
++		return tool
++	}
++	return defaultOHOSSignTool
++}
++
++// HasOHOSCodeSign reports whether path is an ELF file containing a .codesign section.
++func HasOHOSCodeSign(path string) bool {
++	f, err := elf.Open(path)
++	if err != nil {
++		return false
++	}
++	defer f.Close()
++	return f.Section(".codesign") != nil
++}
++
++// SignOHOS signs the ELF file at path using binary-sign-tool.
++// It writes to a temporary file in the same directory, preserves the file mode,
++// and atomically renames it over path. On "section already exists" (when an
++// existing .codesign is not the last section), it strips .codesign with objcopy
++// and retries once.
++func SignOHOS(path string) error {
++	tool := OHOSSignTool()
++	if tool == "" {
++		return nil
++	}
++	fi, err := os.Stat(path)
++	if err != nil {
++		return fmt.Errorf("ohos-sign: stat %s: %w", path, err)
++	}
++	if !fi.Mode().IsRegular() {
++		return nil
++	}
++
++	out, err := signOHOSOnce(tool, path, fi.Mode().Perm())
++	if err == nil {
++		return nil
++	}
++	if strings.Contains(out, "section already exists") {
++		if objcopy := findOHOSObjcopy(); objcopy != "" {
++			if rmOut, rmErr := exec.Command(objcopy, "--remove-section=.codesign", path).CombinedOutput(); rmErr == nil {
++				if retryOut, retryErr := signOHOSOnce(tool, path, fi.Mode().Perm()); retryErr == nil {
++					return nil
++				} else if retryOut != "" {
++					return fmt.Errorf("ohos-sign: retry signing %s with %s failed: %v\n%s", path, tool, retryErr, retryOut)
++				} else {
++					return fmt.Errorf("ohos-sign: retry signing %s with %s failed: %v", path, tool, retryErr)
++				}
++			} else {
++				return fmt.Errorf("ohos-sign: %s --remove-section=.codesign %s failed: %v\n%s", objcopy, path, rmErr, strings.TrimSpace(string(rmOut)))
++			}
++		}
++	}
++	if out != "" {
++		return fmt.Errorf("ohos-sign: signing %s with %s failed: %v\n%s", path, tool, err, out)
++	}
++	return fmt.Errorf("ohos-sign: signing %s with %s failed: %v", path, tool, err)
++}
++
++func signOHOSOnce(tool, path string, mode os.FileMode) (string, error) {
++	dir := filepath.Dir(path)
++	base := filepath.Base(path)
++	tmpFile, err := os.CreateTemp(dir, base+".ohos-sign.*")
++	if err != nil {
++		return "", fmt.Errorf("creating temp file: %w", err)
++	}
++	tmpPath := tmpFile.Name()
++	if err := tmpFile.Close(); err != nil {
++		os.Remove(tmpPath)
++		return "", fmt.Errorf("closing temp file: %w", err)
++	}
++
++	outBytes, err := exec.Command(tool, "sign", "-inFile", path, "-outFile", tmpPath, "-selfSign", "1").CombinedOutput()
++	out := strings.TrimSpace(string(outBytes))
++	if err != nil {
++		os.Remove(tmpPath)
++		return out, err
++	}
++	if !strings.Contains(out, "success") {
++		os.Remove(tmpPath)
++		return out, fmt.Errorf("binary-sign-tool did not report success")
++	}
++	if err := os.Chmod(tmpPath, mode); err != nil {
++		os.Remove(tmpPath)
++		return out, fmt.Errorf("chmod %s: %w", tmpPath, err)
++	}
++	if err := os.Rename(tmpPath, path); err != nil {
++		os.Remove(tmpPath)
++		return out, fmt.Errorf("rename %s to %s: %w", tmpPath, path, err)
++	}
++	return out, nil
++}
++
++func findOHOSObjcopy() string {
++	if v := os.Getenv("OBJCOPY"); v != "" {
++		if p, err := exec.LookPath(v); err == nil {
++			return p
++		}
++	}
++	for _, name := range []string{"objcopy", "llvm-objcopy"} {
++		if p, err := exec.LookPath(name); err == nil {
++			return p
++		}
++	}
++	return ""
++}
+diff --git a/src/cmd/link/internal/ld/main.go b/src/cmd/link/internal/ld/main.go
+index 19ed197..197fc74 100644
+--- a/src/cmd/link/internal/ld/main.go
++++ b/src/cmd/link/internal/ld/main.go
+@@ -32,6 +32,7 @@ package ld
+ 
+ import (
+ 	"bufio"
++	"cmd/internal/codesign"
+ 	"cmd/internal/goobj"
+ 	"cmd/internal/objabi"
+ 	"cmd/internal/quoted"
+@@ -478,6 +479,13 @@ func Main(arch *sys.Arch, theArch Arch) {
+ 	bench.Start("Munmap")
+ 	ctxt.Out.Close() // Close handles Munmapping if necessary.
+ 
++	if nerrors == 0 && ctxt.LinkMode == LinkInternal && ctxt.IsELF && ctxt.HeadType == objabi.Hlinux && buildcfg.GOOS == "linux" {
++		bench.Start("ohosSign")
++		if err := codesign.SignOHOS(*flagOutfile); err != nil {
++			Exitf("%v", err)
++		}
++	}
++
+ 	bench.Start("hostlink")
+ 	ctxt.hostlink()
+ 	if ctxt.Debugvlog != 0 {

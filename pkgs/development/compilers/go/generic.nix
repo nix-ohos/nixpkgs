@@ -5,6 +5,7 @@
   replaceVars,
   iana-etc,
   mailcap,
+  ohos,
   buildPackages,
   targetPackages,
   # for testing
@@ -47,6 +48,12 @@ lib.extendMkDerivation {
 
       postPatch = ''
         patchShebangs .
+      ''
+      + lib.optionalString stdenv.hostPlatform.isOHOS ''
+        # Bake the host HarmonyOS binary-sign-tool path into the linker/buildid
+        # signer and bootstrap script so internally linked ELFs are signed.
+        substituteInPlace src/cmd/internal/codesign/ohos.go src/make.bash \
+          --replace-fail '@ohosSignTool@' '${lib.getExe ohos.binary-sign-tool}'
       '';
 
       patches = [
@@ -67,7 +74,14 @@ lib.extendMkDerivation {
       ]
       ++ patches
       # Rebuild avoidance
-      ++ [ ./go-env-go_ldso.patch ];
+      ++ [ ./go-env-go_ldso.patch ]
+      ++ lib.optionals stdenv.hostPlatform.isOHOS [
+        # HarmonyOS refuses to exec unsigned ELFs; sign internally linked
+        # binaries in cmd/link (and re-sign after buildid rewrites).
+        ./ohos-sign-internal-link.patch
+        # Sign cmd/dist and toolchain1 built by the unpatched GOROOT_BOOTSTRAP.
+        ./ohos-sign-bootstrap.patch
+      ];
 
       env = {
         # These control the architectures we're building the toolchain itself for in make.bash.
@@ -103,7 +117,13 @@ lib.extendMkDerivation {
         CC_FOR_TARGET = "${stdenv.cc}/bin/${stdenv.cc.targetPrefix}cc";
         CXX_FOR_TARGET = "${stdenv.cc}/bin/${stdenv.cc.targetPrefix}c++";
       }
-      // lib.optionalAttrs (!lib.systems.equals stdenv.buildPlatform stdenv.targetPlatform) {
+      // lib.optionalAttrs (
+        !lib.systems.equals stdenv.buildPlatform stdenv.targetPlatform
+        # A cross-built HarmonyOS Go toolchain (host == target == ohos) runs
+        # natively on HarmonyOS where GO_LDSO is /lib/ld-musl-aarch64.so.1 and
+        # internal linking signs its own output; keep auto linkmode.
+        && !(stdenv.hostPlatform.isOHOS && lib.systems.equals stdenv.hostPlatform stdenv.targetPlatform)
+      ) {
         # Prefer external linker for cross when CGO is supported, since
         # we haven't taught go's internal linker to pick the correct ELF
         # interpreter for cross
@@ -131,6 +151,15 @@ lib.extendMkDerivation {
           # "Command line to run to compile C code for GOHOSTARCH."
           # Go's "host" is our buildPlatform.
           export CC=${buildPackages.stdenv.cc}/bin/cc
+        ''}${lib.optionalString (stdenv.hostPlatform.isOHOS && isCross) ''
+          # toolchain1..3 run on buildPlatform during cross-compilation; point the
+          # patched linker at the buildPlatform binary-sign-tool instead of the
+          # baked-in hostPlatform one.
+          export GO_OHOS_SIGN_TOOL=${lib.getExe buildPackages.ohos.binary-sign-tool}
+        ''}${lib.optionalString (stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS) ''
+          # Native build on HarmonyOS: make.bash and cmd/dist must sign
+          # cmd/dist/dist and toolchain1 (built by the unpatched GOROOT_BOOTSTRAP).
+          export GO_OHOS_BOOTSTRAP_SIGN_TOOL=${lib.getExe buildPackages.ohos.binary-sign-tool}
         ''}
         ulimit -a
 

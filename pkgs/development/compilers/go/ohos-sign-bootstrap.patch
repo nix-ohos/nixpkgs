@@ -1,0 +1,105 @@
+diff --git a/src/cmd/dist/buildtool.go b/src/cmd/dist/buildtool.go
+index 8c80655..fe1a9ac 100644
+--- a/src/cmd/dist/buildtool.go
++++ b/src/cmd/dist/buildtool.go
+@@ -15,6 +15,7 @@ import (
+ 	"fmt"
+ 	"go/version"
+ 	"os"
++	"os/exec"
+ 	"path/filepath"
+ 	"regexp"
+ 	"strings"
+@@ -261,13 +262,18 @@ func bootstrapBuildTools() {
+ 	run(base, ShowOutput|CheckExit, cmd...)
+ 
+ 	// Copy binaries into tool binary directory.
++	signTool := os.Getenv("GO_OHOS_BOOTSTRAP_SIGN_TOOL")
+ 	for _, name := range bootstrapDirs {
+ 		if !strings.HasPrefix(name, "cmd/") {
+ 			continue
+ 		}
+ 		name = name[len("cmd/"):]
+ 		if !strings.Contains(name, "/") {
+-			copyfile(pathf("%s/%s%s", tooldir, name, exe), pathf("%s/bin/%s%s", workspace, name, exe), writeExec)
++			dst := pathf("%s/%s%s", tooldir, name, exe)
++			copyfile(dst, pathf("%s/bin/%s%s", workspace, name, exe), writeExec)
++			if signTool != "" {
++				ohosSignBootstrap(signTool, dst)
++			}
+ 		}
+ 	}
+ 
+@@ -276,6 +282,38 @@ func bootstrapBuildTools() {
+ 	}
+ }
+ 
++// ohosSignBootstrap signs a toolchain1 binary built by the unpatched
++// GOROOT_BOOTSTRAP toolchain so HarmonyOS will execute it.
++func ohosSignBootstrap(signTool, path string) {
++	fi, err := os.Stat(path)
++	if err != nil {
++		fatalf("ohos-sign: stat %s: %v", path, err)
++	}
++	tmpFile, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".ohos-sign.*")
++	if err != nil {
++		fatalf("ohos-sign: creating temp file for %s: %v", path, err)
++	}
++	tmpPath := tmpFile.Name()
++	if err := tmpFile.Close(); err != nil {
++		os.Remove(tmpPath)
++		fatalf("ohos-sign: closing temp file for %s: %v", path, err)
++	}
++	outBytes, err := exec.Command(signTool, "sign", "-inFile", path, "-outFile", tmpPath, "-selfSign", "1").CombinedOutput()
++	out := strings.TrimSpace(string(outBytes))
++	if err != nil || !strings.Contains(out, "success") {
++		os.Remove(tmpPath)
++		fatalf("ohos-sign: signing %s with %s failed: %v\n%s", path, signTool, err, out)
++	}
++	if err := os.Chmod(tmpPath, fi.Mode().Perm()); err != nil {
++		os.Remove(tmpPath)
++		fatalf("ohos-sign: chmod %s: %v", tmpPath, err)
++	}
++	if err := os.Rename(tmpPath, path); err != nil {
++		os.Remove(tmpPath)
++		fatalf("ohos-sign: rename %s to %s: %v", tmpPath, path, err)
++	}
++}
++
+ var ssaRewriteFileSubstring = filepath.FromSlash("src/cmd/compile/internal/ssa/rewrite")
+ 
+ // isUnneededSSARewriteFile reports whether srcFile is a
+diff --git a/src/make.bash b/src/make.bash
+index d4e927d..1b7a37e 100755
+--- a/src/make.bash
++++ b/src/make.bash
+@@ -193,6 +193,29 @@ fi
+ rm -f cmd/dist/dist
+ bootstrapenv "$GOROOT_BOOTSTRAP/bin/go" build -o cmd/dist/dist ./cmd/dist
+ 
++# HarmonyOS refuses to exec unsigned ELFs; cmd/dist/dist was linked by the
++# unpatched GOROOT_BOOTSTRAP toolchain, so sign it before executing it.
++ohos_sign_tool="${GO_OHOS_BOOTSTRAP_SIGN_TOOL-}"
++if [[ -z "$ohos_sign_tool" && "$(uname -s)" == "HarmonyOS" ]]; then
++	ohos_sign_tool="${GO_OHOS_SIGN_TOOL-@ohosSignTool@}"
++fi
++if [[ -n "$ohos_sign_tool" ]]; then
++	ohos_sign_tmp=$(mktemp cmd/dist/dist.ohos-sign.XXXXXX)
++	ohos_sign_log=$(mktemp)
++	if "$ohos_sign_tool" sign -inFile cmd/dist/dist -outFile "$ohos_sign_tmp" -selfSign 1 >"$ohos_sign_log" 2>&1 \
++		&& grep -q 'success' "$ohos_sign_log"; then
++		chmod --reference=cmd/dist/dist "$ohos_sign_tmp" 2>/dev/null || chmod 0755 "$ohos_sign_tmp"
++		mv -f "$ohos_sign_tmp" cmd/dist/dist
++		rm -f "$ohos_sign_log"
++	else
++		cat "$ohos_sign_log" >&2
++		rm -f "$ohos_sign_tmp" "$ohos_sign_log"
++		echo "make.bash: failed to sign cmd/dist/dist" >&2
++		exit 1
++	fi
++	export GO_OHOS_BOOTSTRAP_SIGN_TOOL="$ohos_sign_tool"
++fi
++
+ # -e doesn't propagate out of eval, so check success by hand.
+ eval $(./cmd/dist/dist env -p || echo FAIL=true)
+ if [[ "$FAIL" == true ]]; then
