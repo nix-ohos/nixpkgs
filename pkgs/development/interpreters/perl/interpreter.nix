@@ -224,6 +224,8 @@ stdenv.mkDerivation (
         "-Dloclibpth=${libcLib}/lib"
         "-Accflags=-D_GNU_SOURCE"
       ]
+      # uname says HarmonyOS, but nixpkgs' uname.system is Linux and Configure has no HarmonyOS hints.
+      ++ lib.optional (stdenv.hostPlatform.isOHOS && !crossCompiling) "-Dosname=linux"
       ++ lib.optional stdenv.hostPlatform.isStatic "-Uusedl"
       ++ lib.optionals ((builtins.match ''5\.[0-9]*[13579]\..+'' version) != null) [
         "-Dusedevel"
