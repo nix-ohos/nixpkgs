@@ -86,6 +86,16 @@ stdenv.mkDerivation (finalAttrs: {
     ./remove-impure-search-paths.patch
   ];
 
+  # Native HarmonyOS needs the Linux bootstrap flags, including _GNU_SOURCE for libuv.
+  postPatch =
+    lib.optionalDrvAttr (stdenv.hostPlatform.isOHOS && stdenv.buildPlatform == stdenv.hostPlatform)
+      ''
+        substituteInPlace bootstrap --replace-fail 'cmake_system=`uname`' 'cmake_system=`uname`
+        if [ "$cmake_system" = HarmonyOS ]; then
+          cmake_system=Linux
+        fi'
+      '';
+
   outputs = [
     "out"
   ]
