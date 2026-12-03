@@ -171,6 +171,12 @@ stdenv.mkDerivation (
         # with -Duseshrplib so XS modules resolve Perl_* symbols.
         substituteInPlace Makefile.SH \
           --replace-fail "shrpldflags='\$(LDDLFLAGS)'" "shrpldflags='\$(LDDLFLAGS) -Wl,-z,global'"
+
+        # HarmonyOS locks signed executables after they run. Copying miniperl
+        # gives it a fresh mtime on a new inode and preserves its signature.
+        substituteInPlace Makefile.SH \
+          --replace-fail $'\t@touch $(MINIPERL_EXE)\n' \
+            $'\t@cp $(MINIPERL_EXE) $(MINIPERL_EXE).tmp && mv -f $(MINIPERL_EXE).tmp $(MINIPERL_EXE)\n'
       '';
 
     # Build a thread-safe Perl with a dynamic libperl.so.  We need the
