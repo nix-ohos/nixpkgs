@@ -25,7 +25,7 @@ index 0084643..d7b4f89 100644
  #include <iostream>
  
 diff --git a/src/libstore/build/derivation-building-goal.cc b/src/libstore/build/derivation-building-goal.cc
-index 81612b4..4d58bf8 100644
+index 81612b4..adae7d9 100644
 --- a/src/libstore/build/derivation-building-goal.cc
 +++ b/src/libstore/build/derivation-building-goal.cc
 @@ -214,7 +214,7 @@ Goal::Co DerivationBuildingGoal::gaveUpOnSubstitution(bool storeDerivation)
@@ -37,6 +37,202 @@ index 81612b4..4d58bf8 100644
                  }();
  
                  auto outMapPath = outMap.find(outputName);
+@@ -1017,7 +1017,16 @@ Goal::Co DerivationBuildingGoal::buildLocally(
+ 
+     actLock.reset();
+ 
+-    worker.childStarted(shared_from_this(), {builderOut}, true, true);
++    worker.childStarted(
++        shared_from_this(),
++        {builderOut},
++        true,
++        true
++#ifdef __OHOS__
++        ,
++        builder->getChildPid()
++#endif
++    );
+ 
+     started();
+ 
+diff --git a/src/libstore/build/worker.cc b/src/libstore/build/worker.cc
+index 38b12e7..3c250c5 100644
+--- a/src/libstore/build/worker.cc
++++ b/src/libstore/build/worker.cc
+@@ -13,9 +13,53 @@
+ #endif
+ #include "nix/util/signals.hh"
+ #include "nix/store/globals.hh"
++#ifdef __OHOS__
++#  include <array>
++#  include <cerrno>
++#  include <fcntl.h>
++#  include <sys/wait.h>
++#  include <unistd.h>
++#  include "nix/util/finally.hh"
++#endif
+ 
+ namespace nix {
+ 
++#ifdef __OHOS__
++/* Drain any bytes currently buffered on a blocking descriptor without ever
++   blocking, capping total bytes per call so a runaway writer cannot spin the
++   worker loop forever. */
++static void drainFDNonBlocking(
++    Descriptor fd, fun<void(std::string_view)> handleRead, size_t maxBytes = 1024 * 1024)
++{
++    int flags = ::fcntl(fd, F_GETFL, 0);
++    if (flags == -1)
++        return;
++    bool restoreFlags = !(flags & O_NONBLOCK);
++    if (restoreFlags && ::fcntl(fd, F_SETFL, flags | O_NONBLOCK) == -1)
++        return;
++    Finally restore([&]() {
++        if (restoreFlags)
++            ::fcntl(fd, F_SETFL, flags);
++    });
++
++    std::array<char, 4096> buffer;
++    size_t total = 0;
++    while (total < maxBytes) {
++        ssize_t rd = ::read(fd, buffer.data(), buffer.size());
++        if (rd > 0) {
++            handleRead(std::string_view(buffer.data(), rd));
++            total += static_cast<size_t>(rd);
++        } else if (rd == 0) {
++            break;
++        } else if (errno == EINTR) {
++            continue;
++        } else {
++            break;
++        }
++    }
++}
++#endif
++
+ Worker::Worker(Store & store, Store & evalStore)
+     /* Can't use make_ref, because the constructor is private. */
+     : wakerState(ref<Waker>(new Waker{}))
+@@ -193,7 +237,15 @@ size_t Worker::getNrSubstitutions()
+ }
+ 
+ void Worker::childStarted(
+-    GoalPtr goal, const std::set<MuxablePipePollState::CommChannel> & channels, bool inBuildSlot, bool respectTimeouts)
++    GoalPtr goal,
++    const std::set<MuxablePipePollState::CommChannel> & channels,
++    bool inBuildSlot,
++    bool respectTimeouts
++#ifdef __OHOS__
++    ,
++    std::optional<pid_t> pid
++#endif
++)
+ {
+     Child child;
+     child.goal = goal;
+@@ -202,6 +254,9 @@ void Worker::childStarted(
+     child.timeStarted = child.lastOutput = steady_time_point::clock::now();
+     child.inBuildSlot = inBuildSlot;
+     child.respectTimeouts = respectTimeouts;
++#ifdef __OHOS__
++    child.pid = pid;
++#endif
+     children.emplace_back(child);
+     if (inBuildSlot) {
+         switch (goal->jobCategory()) {
+@@ -424,6 +479,19 @@ void Worker::waitForInput()
+     } else
+         lastWokenUp = steady_time_point::min();
+ 
++#ifdef __OHOS__
++    /* On HarmonyOS a builder's pseudoterminal master can fail to report
++       hang-up/EIO after the builder exits, so wake up periodically while a
++       tracked builder is running to check its state with waitid(WNOWAIT). */
++    for (auto & i : children) {
++        if (i.pid && !i.channels.empty()) {
++            timeout = useTimeout ? std::min(timeout, 1L) : 1L;
++            useTimeout = true;
++            break;
++        }
++    }
++#endif
++
+     if (useTimeout)
+         vomit("sleeping %d seconds", timeout);
+ 
+@@ -471,18 +539,72 @@ void Worker::waitForInput()
+         GoalPtr goal = j->goal.lock();
+         assert(goal);
+ 
++#ifdef __OHOS__
++        bool gotOutput = false;
++        bool gotEOF = false;
++#endif
+         state.iterate(
+             j->channels,
+             [&](Descriptor k, std::string_view data) {
+                 printMsg(lvlVomit, "%1%: read %2% bytes", goal->getName(), data.size());
+                 j->lastOutput = after;
++#ifdef __OHOS__
++                gotOutput = true;
++#endif
+                 goal->handleChildOutput(k, data);
+             },
+             [&](Descriptor k) {
+                 debug("%1%: got EOF", goal->getName());
++#ifdef __OHOS__
++                gotEOF = true;
++#endif
+                 goal->handleEOF(k);
+             });
+ 
++#ifdef __OHOS__
++        /* Fallback for HarmonyOS: if the builder process has already exited
++           (checked with WNOWAIT so unprepareBuild()/killChild() still reaps it)
++           but its pty master never reports hang-up, wait a short grace period
++           for remaining output, drain non-blockingly, and treat it as EOF. */
++        if (goal->exitCode == Goal::ecBusy && !gotEOF && j->pid && *j->pid > 0 && !j->channels.empty()) {
++            if (!j->exitedAt) {
++                siginfo_t info = {};
++                if (::waitid(P_PID, static_cast<id_t>(*j->pid), &info, WEXITED | WNOHANG | WNOWAIT) == 0
++                    && info.si_pid == *j->pid) {
++                    debug("%1%: builder PID %2% exited; waiting for log EOF", goal->getName(), *j->pid);
++                    j->exitedAt = after;
++                }
++            }
++            if (j->exitedAt) {
++                constexpr auto exitGracePeriod = std::chrono::seconds(2);
++                constexpr auto maxExitDrainWait = std::chrono::seconds(10);
++                auto quietSince = std::max(*j->exitedAt, j->lastOutput);
++                if ((!gotOutput && after - quietSince >= exitGracePeriod)
++                    || after - *j->exitedAt >= maxExitDrainWait) {
++                    for (auto k : j->channels) {
++                        drainFDNonBlocking(k, [&](std::string_view data) {
++                            printMsg(lvlVomit, "%1%: drained %2% bytes", goal->getName(), data.size());
++                            j->lastOutput = after;
++                            goal->handleChildOutput(k, data);
++                        });
++                    }
++                    debug(
++                        "%1%: builder PID %2% exited without log EOF; treating as EOF",
++                        goal->getName(),
++                        *j->pid);
++                    auto eofFd = *j->channels.begin();
++                    j->channels.clear();
++                    j->pid.reset();
++                    gotEOF = true;
++                    goal->handleEOF(eofFd);
++                }
++            }
++        }
++
++        if (gotEOF)
++            continue;
++#endif
++
+         if (goal->exitCode == Goal::ecBusy && 0 != settings.maxSilentTime && j->respectTimeouts
+             && after - j->lastOutput >= std::chrono::seconds(settings.maxSilentTime)) {
+             goal->timedOut(TimedOut(settings.maxSilentTime));
 diff --git a/src/libstore/derivation-options.cc b/src/libstore/derivation-options.cc
 index b3d4261..84282ef 100644
 --- a/src/libstore/derivation-options.cc
@@ -64,6 +260,74 @@ index 253f340..d6c1d98 100644
          try {
              tryUnshareFilesystem();
          } catch (nix::Error & e) {
+diff --git a/src/libstore/include/nix/store/build/derivation-builder.hh b/src/libstore/include/nix/store/build/derivation-builder.hh
+index ea2e464..8b3c9a4 100644
+--- a/src/libstore/include/nix/store/build/derivation-builder.hh
++++ b/src/libstore/include/nix/store/build/derivation-builder.hh
+@@ -203,6 +203,16 @@ public:
+      * killed.
+      */
+     virtual bool killChild() = 0;
++
++#ifdef __OHOS__
++    /**
++     * Return the running builder process ID, or `std::nullopt` if none.
++     */
++    virtual std::optional<pid_t> getChildPid()
++    {
++        return std::nullopt;
++    }
++#endif
+ };
+ 
+ /**
+diff --git a/src/libstore/include/nix/store/build/worker.hh b/src/libstore/include/nix/store/build/worker.hh
+index 861a86b..462ef58 100644
+--- a/src/libstore/include/nix/store/build/worker.hh
++++ b/src/libstore/include/nix/store/build/worker.hh
+@@ -13,6 +13,10 @@
+ #include <future>
+ #include <thread>
+ #include <queue>
++#ifdef __OHOS__
++#  include <optional>
++#  include <sys/types.h>
++#endif
+ 
+ namespace nix {
+ 
+@@ -60,6 +64,17 @@ struct Child
+      */
+     steady_time_point lastOutput;
+     steady_time_point timeStarted;
++#ifdef __OHOS__
++    /**
++     * PID of the child process, if tracked as a fallback when its
++     * pseudoterminal master never reports hang-up on HarmonyOS.
++     */
++    std::optional<pid_t> pid;
++    /**
++     * When `pid` was first observed exited via waitid(WNOWAIT).
++     */
++    std::optional<steady_time_point> exitedAt;
++#endif
+ };
+ 
+ #ifndef _WIN32 // TODO Enable building on Windows
+@@ -323,7 +338,12 @@ public:
+         GoalPtr goal,
+         const std::set<MuxablePipePollState::CommChannel> & channels,
+         bool inBuildSlot,
+-        bool respectTimeouts);
++        bool respectTimeouts
++#ifdef __OHOS__
++        ,
++        std::optional<pid_t> pid = std::nullopt
++#endif
++    );
+ 
+     /**
+      * Unregisters a running child process.
 diff --git a/src/libstore/meson.build b/src/libstore/meson.build
 index c266f05..7f61877 100644
 --- a/src/libstore/meson.build
@@ -156,6 +420,25 @@ index 9317d30..453ab7b 100644
              if (options.ignoredAcls.count(eaName))
                  continue;
              if (lremovexattr(path.c_str(), eaName.c_str()) == -1)
+diff --git a/src/libstore/unix/build/derivation-builder-impl.hh b/src/libstore/unix/build/derivation-builder-impl.hh
+index cdfe9a9..b99b3f7 100644
+--- a/src/libstore/unix/build/derivation-builder-impl.hh
++++ b/src/libstore/unix/build/derivation-builder-impl.hh
+@@ -386,6 +386,14 @@ public:
+ 
+     bool killChild() override;
+ 
++#ifdef __OHOS__
++    std::optional<pid_t> getChildPid() override
++    {
++        pid_t p = pid;
++        return p != -1 ? std::optional{p} : std::nullopt;
++    }
++#endif
++
+ private:
+ 
+     bool decideWhetherDiskFull();
 diff --git a/src/libstore/unix/build/derivation-builder.cc b/src/libstore/unix/build/derivation-builder.cc
 index 386d3f8..f06e7d1 100644
 --- a/src/libstore/unix/build/derivation-builder.cc
