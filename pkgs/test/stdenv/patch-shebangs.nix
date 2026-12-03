@@ -31,6 +31,10 @@ let
       firstLineIs "#!/usr/bin/env ${ohosBash}"
     else
       "grep '^#!${stdenv.shell}' $out/bin/test > /dev/null";
+  wrappedAssertion = interp: args: ''
+    diff -u <(printf '%s\n' '#!/bin/sh' "exec '${interp}' '${args}' '$out/bin/.test-ohos-shebang' \"\$@\"") "$out/bin/test" &&
+    diff -u <(printf '%s\n' ${lib.escapeShellArg "#!${interp} ${args}"} 'echo -n hello') "$out/bin/.test-ohos-shebang"
+  '';
 
   tests = {
     bad-shebang = stdenv.mkDerivation {
@@ -94,10 +98,9 @@ let
         dontPatchShebangs=
       '';
       passthru = {
-        # The OHOS hook leaves store env -S in place because the system env lacks -S.
         assertion =
           if nativeOHOS then
-            firstLineIs "#!${initialTool "coreutils"}/bin/env -S ${ohosBash} --posix"
+            wrappedAssertion "${initialTool "coreutils"}/bin/env" "-S ${ohosBash} --posix"
           else
             "grep -v '^#!${pkgs.coreutils}/bin/env -S ${stdenv.shell} --posix' $out/bin/test > /dev/null";
       };
@@ -284,24 +287,25 @@ let
       // {
         meta = { };
       };
+  }
+  // lib.optionalAttrs nativeOHOS {
+    bash-posix = stdenv.mkDerivation {
+      name = "bash-posix";
+      strictDeps = false;
+      dontUnpack = true;
+      installPhase = ''
+        mkdir -p $out/bin
+        printf '%s\n' '#!/bin/bash --posix' 'echo -n hello' > $out/bin/test
+        chmod +x $out/bin/test
+        dontPatchShebangs=
+      '';
+      passthru.assertion = wrappedAssertion ohosBash "--posix";
+    };
   };
 in
 stdenv.mkDerivation {
   name = "test-patch-shebangs";
-  passthru = {
-    inherit (tests)
-      bad-shebang
-      ignores-nix-store
-      updates-nix-store
-      split-string
-      without-trailing-newline
-      dont-patch-builtins
-      read-only-script
-      preserves-read-only
-      preserves-timestamp
-      preserves-binary-data
-      ;
-  };
+  passthru = tests;
   buildCommand = ''
     validate() {
       local name=$1
