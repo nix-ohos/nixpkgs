@@ -274,6 +274,7 @@ let
   mkStdenv =
     {
       name ? "ohos",
+      disallowedRequisites ? _: [ ],
       overrides ?
         prevStage: self: super:
         { },
@@ -379,6 +380,7 @@ let
         hostPlatform = localSystem;
         targetPlatform = localSystem;
         inherit extraNativeBuildInputs;
+        disallowedRequisites = disallowedRequisites prevStage;
         overrides = overrides prevStage;
         preHook = ''
           export NIX_ENFORCE_PURITY="''${NIX_ENFORCE_PURITY-1}"
@@ -531,6 +533,48 @@ in
   })
   (mkStdenv {
     name = "ohos";
+    # Keep the bootstrap files and their boot-0 wrappers out of the final closure.
+    disallowedRequisites =
+      prevStage:
+      let
+        boot0 = prevStage.stdenv.__bootPackages.stdenv;
+      in
+      with bootstrapStage;
+      [
+        bootstrapFiles.bootstrapTools.out
+        bootstrapFiles.unpack.out
+        bootstrapArchive.out
+        bootstrapExec.out
+        bootstrapConfigScriptsHook.out
+        expand-response-params.out
+        patchelf.out
+        bashNonInteractive.out
+        curl.out
+        unzip.out
+        coreutils.out
+        diffutils.out
+        findutils.out
+        patch.out
+        gnutar.out
+        gawk.out
+        gnumake.out
+        gnugrep.out
+        gnused.out
+        gzip.out
+        bzip2.out
+        xz.out
+        llvmPackages.clang-unwrapped.out
+        llvmPackages.lld.out
+        llvmPackages.llvm.out
+        llvmPackages.bintools-unwrapped.out
+        llvmPackages.compiler-rt.out
+        llvmPackages.libunwind.out
+        llvmPackages.libcxx.out
+        ohos.binary-sign-tool.out
+        ohos.libc.out
+        boot0.cc.out
+        boot0.cc.bintools.out
+      ];
     overrides = prevStage: self: super: {
       __bootstrapArchive = bootstrapArchive;
       fetchurl = prevStage.fetchurlReal;
