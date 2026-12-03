@@ -27,9 +27,9 @@ let
     };
     inherit (stdenv.hostPlatform) system;
   };
+  earlyPkgsStructured = pkgsStructured.stdenv.__bootPackages.stdenv.__bootPackages or pkgsStructured;
   bootStdenvStructuredAttrsByDefault =
-    pkgsStructured.stdenv.__bootPackages.stdenv.__bootPackages.stdenv.__bootPackages.stdenv.__bootPackages.stdenv
-      or pkgsStructured.stdenv;
+    earlyPkgsStructured.stdenv.__bootPackages.stdenv.__bootPackages.stdenv or earlyPkgsStructured.stdenv;
 
   runCommand = earlierPkgs.runCommand;
 
