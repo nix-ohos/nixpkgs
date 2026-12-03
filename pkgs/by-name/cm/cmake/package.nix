@@ -84,6 +84,10 @@ stdenv.mkDerivation (finalAttrs: {
   ++ [
     # Remove references to non‐Nix search paths.
     ./remove-impure-search-paths.patch
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    ./libuv-ohos-affinity.patch
+    ./zstd-ohos-qsort.patch
   ];
 
   # Native HarmonyOS needs the Linux bootstrap flags, including _GNU_SOURCE for libuv.

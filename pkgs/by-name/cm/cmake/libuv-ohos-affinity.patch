@@ -1,0 +1,34 @@
+Backport the Linux child-affinity path from libuv commits
+853f66f0b14a7bcc5b901ab465f0e12b634b3729 and
+c8501b6919e64e01e8f6a97f3510f95232d88788 to CMake's bundled copy.
+
+--- a/Utilities/cmlibuv/src/unix/process.c
++++ b/Utilities/cmlibuv/src/unix/process.c
+@@ -353,7 +353,6 @@
+   int n;
+ #ifndef CMAKE_BOOTSTRAP
+ #if defined(__linux__) || defined(__FreeBSD__)
+-  int r;
+   int i;
+   int cpumask_size;
+   uv__cpu_set_t cpuset;
+@@ -481,11 +480,14 @@
+       }
+     }
+
+-    r = -pthread_setaffinity_np(pthread_self(), sizeof(cpuset), &cpuset);
+-    if (r != 0) {
+-      uv__write_int(error_fd, r);
+-      _exit(127);
+-    }
++#if defined(__linux__)
++    if (sched_setaffinity(0, sizeof(cpuset), &cpuset))
++      uv__write_errno(error_fd);
++#else
++    n = pthread_setaffinity_np(pthread_self(), sizeof(cpuset), &cpuset);
++    if (n)
++      uv__write_int(error_fd, UV__ERR(n));
++#endif
+   }
+ #endif
+ #endif
