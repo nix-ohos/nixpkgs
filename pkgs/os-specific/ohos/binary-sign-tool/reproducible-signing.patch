@@ -1,0 +1,64 @@
+Zero-initialize the .codesign section placeholder buffer and FsVerityDescriptor
+fields so self-signed ELF outputs do not embed uninitialized stack memory.
+
+--- a/binary_sign_tool/hap/sign/src/sign_elf.cpp
++++ b/binary_sign_tool/hap/sign/src/sign_elf.cpp
+@@ -148,7 +148,7 @@ bool SignElf::WriteCodeSignBlock(ELFIO::elfio& reader, std::string& outputFile,
+     }
+     sec->set_type(ELFIO::SHT_PROGBITS);
+     sec->set_addr_align(PAGE_SIZE);
+-    char codesignData[PAGE_SIZE];
++    char codesignData[PAGE_SIZE] = { 0 };
+     sec->set_data(codesignData, PAGE_SIZE);
+ 
+     if (!reader.save(outputFile)) {
+--- a/hapsigntool_cpp/codesigning/fsverity/include/fs_verity_descriptor.h
++++ b/hapsigntool_cpp/codesigning/fsverity/include/fs_verity_descriptor.h
+@@ -152,30 +152,30 @@ public:
+ 
+ private:
+     uint8_t version = VERSION;
+-    long fileSize;
+-    uint8_t hashAlgorithm;
+-    uint8_t log2BlockSize;
+-    uint8_t saltSize;
+-    int signSize;
++    long fileSize = 0;
++    uint8_t hashAlgorithm = 0;
++    uint8_t log2BlockSize = 0;
++    uint8_t saltSize = 0;
++    int signSize = 0;
+     std::vector<int8_t> salt;
+     std::vector<int8_t> rawRootHash;
+-    std::int32_t flags;
+-    std::int64_t merkleTreeOffset;
+-    uint8_t csVersion;
++    std::int32_t flags = 0;
++    std::int64_t merkleTreeOffset = 0;
++    uint8_t csVersion = 0;
+ };
+ 
+ private:
+-    uint8_t version;
+-    long fileSize;
+-    uint8_t hashAlgorithm;
+-    uint8_t log2BlockSize;
+-    uint8_t saltSize;
+-    int signSize;
++    uint8_t version = VERSION;
++    long fileSize = 0;
++    uint8_t hashAlgorithm = 0;
++    uint8_t log2BlockSize = 0;
++    uint8_t saltSize = 0;
++    int signSize = 0;
+     std::vector<int8_t> salt;
+     std::vector<int8_t> rawRootHash;
+-    int flags;
+-    long merkleTreeOffset;
+-    uint8_t csVersion;
++    int flags = 0;
++    long merkleTreeOffset = 0;
++    uint8_t csVersion = 0;
+ };
+ } // namespace SignatureTools
+ } // namespace OHOS

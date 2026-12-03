@@ -30,6 +30,10 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-sXbllEn7elPi6BUn0+CvEV+hJDlviHINjH0jkjpX62E=";
   };
 
+  patches = [
+    ./reproducible-signing.patch
+  ];
+
   # Upstream builds it with OpenHarmony's GN build; this CMake file follows
   # binary_sign_tool/BUILD.gn and its .gni source lists.
   postPatch = ''
