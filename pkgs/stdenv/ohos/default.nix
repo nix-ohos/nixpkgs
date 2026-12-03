@@ -245,6 +245,8 @@ let
       # The names bintools-wrapper looks for; see make-bootstrap-tools.nix.
       bintools-unwrapped = linkBootstrap {
         name = "llvm-bintools";
+        isLLVM = true;
+        version = llvmVersion;
         paths = map (p: "bin/" + p) [
           "ld"
           # The name clang runs for HarmonyOS, which defaults to lld.
