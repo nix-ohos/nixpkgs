@@ -177,6 +177,10 @@ stdenv.mkDerivation (
         substituteInPlace Makefile.SH \
           --replace-fail $'\t@touch $(MINIPERL_EXE)\n' \
             $'\t@cp $(MINIPERL_EXE) $(MINIPERL_EXE).tmp && mv -f $(MINIPERL_EXE).tmp $(MINIPERL_EXE)\n'
+
+        # The hard-link fallback must preserve the executable mode of Perl aliases.
+        substituteInPlace install_lib.pl \
+          --replace-fail 'File::Copy::copy(' 'File::Copy::cp('
       '';
 
     # Build a thread-safe Perl with a dynamic libperl.so.  We need the
