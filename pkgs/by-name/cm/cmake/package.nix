@@ -86,6 +86,7 @@ stdenv.mkDerivation (finalAttrs: {
     ./remove-impure-search-paths.patch
   ]
   ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    ./cmake-ohos-affinity.patch
     ./libuv-ohos-affinity.patch
     ./zstd-ohos-qsort.patch
   ];

@@ -1,0 +1,18 @@
+diff --git a/Source/cmAffinity.cxx b/Source/cmAffinity.cxx
+--- a/Source/cmAffinity.cxx
++++ b/Source/cmAffinity.cxx
+@@ -50,7 +50,13 @@ std::set<size_t> GetProcessorsAvailable()
+ #  else
+     cm_cpuset_t cpuset;
+     CPU_ZERO(&cpuset); // NOLINT(clang-tidy)
+-    if (pthread_getaffinity_np(pthread_self(), sizeof(cpuset), &cpuset) == 0) {
++#    if defined(__OHOS__)
++    int const result = sched_getaffinity(0, sizeof(cpuset), &cpuset);
++#    else
++    int const result =
++      pthread_getaffinity_np(pthread_self(), sizeof(cpuset), &cpuset);
++#    endif
++    if (result == 0) {
+       for (int i = 0; i < cpumask_size; ++i) {
+         if (CPU_ISSET(i, &cpuset)) {
+           processorsAvailable.insert(i);
