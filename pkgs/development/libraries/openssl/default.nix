@@ -436,7 +436,9 @@ in
 
       # Prefer the system CA bundle, then fall back to the default Nix profile.
       ./3.5/use-etc-ssl-certs.patch
-    ];
+    ]
+    # Use the kernel's ARM capability bits on HarmonyOS musl.
+    ++ lib.optional stdenv.hostPlatform.isOHOS ./3.5/ohos-armcap-getauxval.patch;
   };
 
   openssl_4_1 = common {
