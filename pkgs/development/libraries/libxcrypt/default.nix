@@ -22,7 +22,8 @@ stdenv.mkDerivation (finalAttrs: {
   patches = [
     # https://github.com/besser82/libxcrypt/pull/221
     ./fix-symver-on-non-elf.patch
-  ];
+  ]
+  ++ lib.optional stdenv.hostPlatform.isOHOS ./fix-crypt-nested-call-xbzero.patch;
 
   # this could be accomplished by updateAutotoolsGnuConfigScriptsHook, but that causes infinite recursion
   # necessary for FreeBSD code path in configure

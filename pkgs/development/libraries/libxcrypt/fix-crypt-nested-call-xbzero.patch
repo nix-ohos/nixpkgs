@@ -1,0 +1,36 @@
+diff --git a/Makefile.am b/Makefile.am
+--- a/Makefile.am
++++ b/Makefile.am
+@@ -509,7 +509,9 @@ test_checksalt_LDADD = $(COMMON_TEST_OBJECTS)
+ test_des_obsolete_LDADD = $(COMMON_TEST_OBJECTS)
+ test_des_obsolete_r_LDADD = $(COMMON_TEST_OBJECTS)
+ test_crypt_badargs_LDADD = $(COMMON_TEST_OBJECTS)
+-test_crypt_nested_call_LDADD = $(COMMON_TEST_OBJECTS)
++test_crypt_nested_call_LDADD = \
++	lib/libcrypt_la-util-xbzero.lo \
++	$(COMMON_TEST_OBJECTS)
+ test_crypt_too_long_phrase_LDADD = $(COMMON_TEST_OBJECTS)
+ test_preferred_method_LDADD = $(COMMON_TEST_OBJECTS)
+ test_short_outbuf_LDADD = $(COMMON_TEST_OBJECTS)
+diff --git a/Makefile.in b/Makefile.in
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -412,5 +412,6 @@ test_crypt_gost_yescrypt_DEPENDENCIES = lib/libcrypt_la-alg-gost3411-core.lo \
+ test_crypt_nested_call_SOURCES = test/crypt-nested-call.c
+ test_crypt_nested_call_OBJECTS = test/crypt-nested-call.$(OBJEXT)
+-test_crypt_nested_call_DEPENDENCIES = $(COMMON_TEST_OBJECTS)
++test_crypt_nested_call_DEPENDENCIES = lib/libcrypt_la-util-xbzero.lo \
++	$(COMMON_TEST_OBJECTS)
+ test_crypt_sm3_yescrypt_SOURCES = test/crypt-sm3-yescrypt.c
+ test_crypt_sm3_yescrypt_OBJECTS = test/crypt-sm3-yescrypt.$(OBJEXT)
+@@ -1318,7 +1319,9 @@ test_checksalt_LDADD = $(COMMON_TEST_OBJECTS)
+ test_des_obsolete_LDADD = $(COMMON_TEST_OBJECTS)
+ test_des_obsolete_r_LDADD = $(COMMON_TEST_OBJECTS)
+ test_crypt_badargs_LDADD = $(COMMON_TEST_OBJECTS)
+-test_crypt_nested_call_LDADD = $(COMMON_TEST_OBJECTS)
++test_crypt_nested_call_LDADD = \
++	lib/libcrypt_la-util-xbzero.lo \
++	$(COMMON_TEST_OBJECTS)
+ test_crypt_too_long_phrase_LDADD = $(COMMON_TEST_OBJECTS)
+ test_preferred_method_LDADD = $(COMMON_TEST_OBJECTS)
+ test_short_outbuf_LDADD = $(COMMON_TEST_OBJECTS)
