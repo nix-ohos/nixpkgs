@@ -134,7 +134,18 @@ let
         name = attrs.name or (baseNameOf (builtins.elemAt attrs.paths 0));
         src = bootstrapArchive;
         builder = "${bootstrapArchive}/bin/bash";
-        args = [ ./link-bootstrap.sh ];
+        args =
+          if attrs ? setupHook then
+            [
+              "-e"
+              "-c"
+              ''
+                source ${./link-bootstrap.sh}
+                install -Dm644 "$setupHook" "$out/nix-support/setup-hook"
+              ''
+            ]
+          else
+            [ ./link-bootstrap.sh ];
         PATH = "${bootstrapArchive}/bin";
       }
     );
@@ -151,7 +162,10 @@ let
       shellPath = "/bin/bash";
     };
     curl = linkBootstrap { paths = [ "bin/curl" ]; };
-    unzip = linkBootstrap { paths = [ "bin/unzip" ]; };
+    unzip = linkBootstrap {
+      paths = [ "bin/unzip" ];
+      setupHook = ../../by-name/un/unzip/setup-hook.sh;
+    };
     coreutils = linkBootstrap {
       name = "coreutils";
       paths = map (p: "bin/" + p) (import ./coreutils-programs.nix);
