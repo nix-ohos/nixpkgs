@@ -34,6 +34,11 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-AC1LS6PfieP8IjGhoIwm0WcLNIsUgULyP7V4HuvSqbg=";
   };
 
+  # HarmonyOS apps need a writable temp directory for the test runner's output.
+  patches = lib.optional (
+    stdenv.hostPlatform.isOHOS && finalAttrs.finalPackage.doCheck
+  ) ./test-runner-tmpdir.patch;
+
   outputs = [
     "out"
     "dev"
