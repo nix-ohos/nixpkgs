@@ -59,7 +59,11 @@ stdenv.mkDerivation (finalAttrs: {
     #   https://github.com/meta/zstd/pull/4302
     # TODO: remove with 1.5.8 release
     ./man-fix.patch
-  ];
+  ]
+  # The HarmonyOS shell misparses nested command substitution in arithmetic.
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && finalAttrs.finalPackage.doCheck
+  ) ./playtests-shell-arithmetic.patch;
 
   postPatch = lib.optionalString (!static) ''
     substituteInPlace build/cmake/CMakeLists.txt \
