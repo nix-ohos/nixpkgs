@@ -205,6 +205,16 @@ stdenv.mkDerivation (finalAttrs: {
   passthru =
     let
       libPrefix = "tcl${release}";
+      packageHookScript =
+        if stdenv.buildPlatform.isOHOS && stdenv.hostPlatform.isOHOS then
+          # TEA probes uname separately from Tcl. Use the same platform as
+          # Tcl's own configure so extensions select the Linux linker rules.
+          builtins.toFile "tcl-package-hook.sh" ''
+            ${builtins.readFile ./tcl-package-hook.sh}
+            export tcl_cv_sys_version="''${tcl_cv_sys_version-${stdenv.hostPlatform.uname.system}-}"
+          ''
+        else
+          ./tcl-package-hook.sh;
     in
     {
       inherit release version libPrefix;
@@ -219,7 +229,7 @@ stdenv.mkDerivation (finalAttrs: {
             inherit (finalAttrs.meta) maintainers platforms;
             license = lib.licenses.mit;
           };
-        } ./tcl-package-hook.sh
+        } packageHookScript
       ) { };
       tclRequiresCheckHook = callPackage (
         { buildPackages }:
