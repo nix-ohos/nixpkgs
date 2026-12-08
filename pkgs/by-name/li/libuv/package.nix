@@ -41,6 +41,7 @@ stdenv.mkDerivation (finalAttrs: {
       ./test-runner-tmpdir.patch
       # Record the aarch64 sizes from HarmonyOS libc in the ABI test.
       ./test-sizeof-ohos.patch
+      ./test-fs-event-count-files.patch
     ];
 
   outputs = [
