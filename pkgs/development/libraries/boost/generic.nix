@@ -371,7 +371,10 @@ stdenv.mkDerivation {
 
       using clang : cross : ${stdenv.cc.targetPrefix}c++
         : <archiver>$AR
-          <ranlib>$RANLIB
+          <ranlib>$RANLIB${
+            # Keep the wrapper's OHOS triple so Boost.Core sees __OHOS__.
+            lib.optionalString (stdenv.hostPlatform.isOHOS && lib.versionAtLeast version "1.91") " <triple>none"
+          }
         ;
       EOF
     ''
