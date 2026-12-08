@@ -173,6 +173,11 @@ stdenv.mkDerivation (finalAttrs: {
           "get_group"
           # HarmonyOS apps cannot create hard links. This entry also registers fs_link_iouring.
           "fs_link"
+          # The app filesystem clamps pre-epoch times to the epoch, including in the io_uring variant.
+          "fs_utime_round"
+          # HongMeng epoll keeps reporting EPOLLERR for sockets registered with a queued UDP error.
+          "udp_recvmsg_unreachable_error"
+          "udp_recvmsg_unreachable_error6"
         ]
       );
       tdRegexp = lib.concatStringsSep "\\|" toDisable;
