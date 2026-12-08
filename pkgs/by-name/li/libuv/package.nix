@@ -34,12 +34,14 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-AC1LS6PfieP8IjGhoIwm0WcLNIsUgULyP7V4HuvSqbg=";
   };
 
-  patches = lib.optionals (stdenv.hostPlatform.isOHOS && finalAttrs.finalPackage.doCheck) [
-    # HarmonyOS apps need a writable temp directory for the test runner's output.
-    ./test-runner-tmpdir.patch
-    # Record the aarch64 sizes from HarmonyOS libc in the ABI test.
-    ./test-sizeof-ohos.patch
-  ];
+  patches =
+    lib.optional stdenv.hostPlatform.isOHOS ./pipe-chmod-path-fallback.patch
+    ++ lib.optionals (stdenv.hostPlatform.isOHOS && finalAttrs.finalPackage.doCheck) [
+      # HarmonyOS apps need a writable temp directory for the test runner's output.
+      ./test-runner-tmpdir.patch
+      # Record the aarch64 sizes from HarmonyOS libc in the ABI test.
+      ./test-sizeof-ohos.patch
+    ];
 
   outputs = [
     "out"

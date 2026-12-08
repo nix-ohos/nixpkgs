@@ -1,0 +1,16 @@
+--- a/src/unix/pipe.c
++++ b/src/unix/pipe.c
+@@ -486,9 +486,11 @@
+   if (mode & UV_WRITABLE)
+     desired_mode |= S_IWUSR | S_IWGRP | S_IWOTH;
+
+-  /* fchmod on macOS and (Free|Net|Open)BSD does not support UNIX sockets. */
++  /* fchmod on macOS and (Free|Net|Open)BSD does not support UNIX sockets.
++   * On HarmonyOS, musl can try chmod on /proc/self/fd and return ENOENT
++   * even though the bound socket path is accessible. */
+   if (fchmod(fd, desired_mode))
+-    if (errno != EINVAL && errno != EOPNOTSUPP)
++    if (errno != EINVAL && errno != EOPNOTSUPP && errno != ENOENT)
+       return UV__ERR(errno);
+
+   /* Fall back to chmod. */
