@@ -208,10 +208,14 @@ let
         "bin/zcat"
       ];
     };
+    # Stage 0 also uses these as libraries. Expose both the linker and SONAME
+    # symlinks alongside the headers.
     bzip2 = linkBootstrap {
       paths = [
         "bin/bzip2"
         "include/bzlib.h"
+        "lib/libbz2.so"
+        "lib/libbz2.so.1"
       ];
     };
     xz = linkBootstrap {
@@ -220,6 +224,8 @@ let
         "bin/unxz"
         "include/lzma.h"
         "include/lzma"
+        "lib/liblzma.so"
+        "lib/liblzma.so.5"
       ];
     };
     llvmPackages = {
