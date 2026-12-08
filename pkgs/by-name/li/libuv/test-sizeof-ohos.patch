@@ -1,0 +1,36 @@
+--- a/test/test-sizeof.c
++++ b/test/test-sizeof.c
+@@ -372,7 +372,16 @@
+ #  define SIZEOF_UV_THREAD_OPTIONS_T     8
+
+ # elif defined(__aarch64__)
+-#  define SIZEOF_UV_LOOP_T             856
++#  if defined(__OHOS__)
++   /* HarmonyOS musl has a 40-byte pthread_mutex_t and NI_MAXHOST of 255. */
++#   define SIZEOF_UV_LOOP_T            848
++#   define SIZEOF_UV_GETNAMEINFO_T      544
++#   define SIZEOF_UV_MUTEX_T            40
++#  else
++#   define SIZEOF_UV_LOOP_T            856
++#   define SIZEOF_UV_GETNAMEINFO_T     1320
++#   define SIZEOF_UV_MUTEX_T            48
++#  endif
+ #  define SIZEOF_UV_REQ_T               64
+ #  define SIZEOF_UV_HANDLE_T            96
+ #  define SIZEOF_UV_STREAM_T           248
+@@ -397,7 +406,6 @@
+ #  define SIZEOF_UV_FS_T               440
+ #  define SIZEOF_UV_WORK_T             128
+ #  define SIZEOF_UV_GETADDRINFO_T      160
+-#  define SIZEOF_UV_GETNAMEINFO_T     1320
+ #  define SIZEOF_UV_RANDOM_T           144
+ #  define SIZEOF_UV_LIB_T               16
+ #  define SIZEOF_UV_BUF_T               16
+@@ -418,7 +426,6 @@
+ #  define SIZEOF_UV_ENV_ITEM_T          16
+ #  define SIZEOF_UV_UTSNAME_T         1024
+ #  define SIZEOF_UV_THREAD_T             8
+-#  define SIZEOF_UV_MUTEX_T             48
+ #  define SIZEOF_UV_RWLOCK_T            56
+ #  define SIZEOF_UV_SEM_T               32
+ #  define SIZEOF_UV_COND_T              48

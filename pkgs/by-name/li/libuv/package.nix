@@ -34,10 +34,12 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-AC1LS6PfieP8IjGhoIwm0WcLNIsUgULyP7V4HuvSqbg=";
   };
 
-  # HarmonyOS apps need a writable temp directory for the test runner's output.
-  patches = lib.optional (
-    stdenv.hostPlatform.isOHOS && finalAttrs.finalPackage.doCheck
-  ) ./test-runner-tmpdir.patch;
+  patches = lib.optionals (stdenv.hostPlatform.isOHOS && finalAttrs.finalPackage.doCheck) [
+    # HarmonyOS apps need a writable temp directory for the test runner's output.
+    ./test-runner-tmpdir.patch
+    # Record the aarch64 sizes from HarmonyOS libc in the ABI test.
+    ./test-sizeof-ohos.patch
+  ];
 
   outputs = [
     "out"
@@ -160,7 +162,16 @@ stdenv.mkDerivation (finalAttrs: {
         # Fails when built on non-nix FreeBSD
         # https://github.com/libuv/libuv/issues/4606
         "fs_event_watch_delete_dir"
-      ];
+      ]
+      ++ lib.optionals stdenv.hostPlatform.isOHOS (
+        map (name: "\\<${name}\\>") [
+          # Both tests require a passwd entry for the app's effective UID.
+          "platform_output"
+          "get_group"
+          # HarmonyOS apps cannot create hard links. This entry also registers fs_link_iouring.
+          "fs_link"
+        ]
+      );
       tdRegexp = lib.concatStringsSep "\\|" toDisable;
     in
     lib.optionalString (finalAttrs.finalPackage.doCheck) ''
