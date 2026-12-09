@@ -56,17 +56,24 @@ let
     (lib.cmakeBool "LIBCXX_ENABLE_STATIC_ABI_LIBRARY" stdenv.hostPlatform.isWindows)
   ]
   ++ lib.optionals (cxxabi == null) [
-    # Include libc++abi symbols within libc++.a for static linking libc++;
-    # dynamic linking includes them through libc++.so being a linker script
-    # which includes both shared objects.
+    # Include libc++abi symbols within libc++.a for static linking libc++.
     (lib.cmakeBool "LIBCXX_STATICALLY_LINK_ABI_IN_STATIC_LIBRARY" true)
   ]
   ++ lib.optionals (cxxabi != null) [
     (lib.cmakeFeature "LIBCXX_CXX_ABI_INCLUDE_PATHS" "${lib.getDev cxxabi}/include")
   ]
   # HarmonyOS's system libc is a musl too.
-  ++ lib.optionals (stdenv.hostPlatform.isMusl || stdenv.hostPlatform.isWasi || stdenv.hostPlatform.isOHOS) [
-    (lib.cmakeFeature "LIBCXX_HAS_MUSL_LIBC" "1")
+  ++
+    lib.optionals
+      (stdenv.hostPlatform.isMusl || stdenv.hostPlatform.isWasi || stdenv.hostPlatform.isOHOS)
+      [
+        (lib.cmakeFeature "LIBCXX_HAS_MUSL_LIBC" "1")
+      ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # HarmonyOS probes libc++.so during process startup and reports an
+    # unsigned-file event for the ABI linker script. Install the ELF symlink;
+    # Clang's OHOS driver already links libc++abi explicitly.
+    (lib.cmakeBool "LIBCXX_ENABLE_ABI_LINKER_SCRIPT" false)
   ]
   ++
     lib.optionals (!useLLVM && stdenv.hostPlatform.libc == "glibc" && !stdenv.hostPlatform.isStatic)
