@@ -587,6 +587,14 @@ stdenv.mkDerivation (finalAttrs: {
     sed -E -i -e 's/uname -r/echo/g' -e 's/uname -n/echo nixpkgs/g' config.guess
     sed -E -i -e 's/uname -r/echo/g' -e 's/uname -n/echo nixpkgs/g' configure
   ''
+  + optionalString stdenv.hostPlatform.isOHOS ''
+    # Native builds take the system name from `uname -s` (HarmonyOS); cross
+    # builds map *-linux-ohos to Linux. Use Linux natively too, so sys.platform
+    # matches and Linux-only settings such as the HACL* explicit_bzero
+    # fallback (OHOS libc has no explicit_bzero) apply.
+    substituteInPlace configure \
+      --replace-fail 'ac_sys_system=`uname -s`' 'ac_sys_system=Linux'
+  ''
   + optionalString (pythonOlder "3.12") ''
     # Improve purity
     for path in /usr /sw /opt /pkg; do
