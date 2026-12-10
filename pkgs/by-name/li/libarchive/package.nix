@@ -89,6 +89,25 @@ stdenv.mkDerivation (finalAttrs: {
         # Locales are broken while building FreeBSD stdenv
         # Optimally they would be fixed, but it is challenging to debug.
         "libarchive/test/test_archive_string_conversion.c"
+      ]
+      ++ lib.optionals stdenv.hostPlatform.isOHOS [
+        # The HarmonyOS app sandbox refuses hard links to regular files (EPERM)
+        "tar/test/test_basic.c"
+        "tar/test/test_copy.c"
+        "tar/test/test_format_newc.c"
+        "tar/test/test_leading_slash.c"
+        "tar/test/test_option_U_upper.c"
+        "tar/test/test_option_s.c"
+        "tar/test/test_option_safe_writes.c"
+        "tar/test/test_stdio.c"
+        "tar/test/test_strip_components.c"
+        "tar/test/test_symlink_dir.c"
+        "cpio/test/test_gcpio_compat.c"
+        "cpio/test/test_option_l.c"
+        # Files carry security.isolate and security.selinux xattrs that an app
+        # can read but not set, so extracting them fails
+        "tar/test/test_option_fflags.c"
+        "tar/test/test_option_xattrs.c"
       ];
       removeTest = testPath: ''
         substituteInPlace Makefile.am --replace-fail "${testPath}" ""
