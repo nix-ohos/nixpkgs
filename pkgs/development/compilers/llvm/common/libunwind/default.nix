@@ -60,9 +60,11 @@ stdenv.mkDerivation (finalAttrs: {
   strictDeps = true;
 
   postPatch = lib.optionalString (stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS) ''
-    # LLVM's config.guess is outside sourceRoot, where the HarmonyOS hook searches.
+    # Unpacking makes sourceRoot writable. The HarmonyOS hook also needs to
+    # replace LLVM's config.guess in the sibling llvm/cmake directory.
     (
       cd ../llvm/cmake
+      chmod u+w config.guess
       updateAutotoolsGnuConfigScriptsPhase
     )
   '';
