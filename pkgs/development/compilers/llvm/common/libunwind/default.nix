@@ -59,7 +59,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   strictDeps = true;
 
-  postPatch = lib.optionalString (stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS) ''
+  ${if stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS then "postPatch" else null} = ''
     # Unpacking makes sourceRoot writable. The HarmonyOS hook also needs to
     # replace LLVM's config.guess in the sibling llvm/cmake directory.
     (
