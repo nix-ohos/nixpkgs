@@ -756,6 +756,12 @@ stdenv.mkDerivation (finalAttrs: {
       find $out -name "*.py" | ${pythonOnBuildForHostInterpreter} -O  -m compileall -q -f -x "lib2to3" -i -
       find $out -name "*.py" | ${pythonOnBuildForHostInterpreter} -OO -m compileall -q -f -x "lib2to3" -i -
     ''
+    + optionalString (rebuildBytecode && stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS) ''
+      # HarmonyOS locks signed executables after running them. Give fixup a fresh copy.
+      interpreter=$(readlink -f "$out/bin/python${execSuffix}")
+      cp -p "$interpreter" "$out/bin/.python.ohos-renew" &&
+        mv -f "$out/bin/.python.ohos-renew" "$interpreter"
+    ''
     + ''
       # *strip* shebang from libpython gdb script - it should be dual-syntax and
       # interpretable by whatever python the gdb in question is using, which may
