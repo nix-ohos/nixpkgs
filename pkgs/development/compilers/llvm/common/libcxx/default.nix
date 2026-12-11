@@ -175,9 +175,17 @@ stdenv.mkDerivation (finalAttrs: {
   strictDeps = true;
 
   # TODO: Possibly move back to `sourceRoot` on `staging`?
-  postPatch = ''
-    cd runtimes
-  '';
+  postPatch =
+    lib.optionalString (stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS) ''
+      # Update LLVM's config.guess before moving into runtimes for configure.
+      (
+        cd llvm/cmake
+        updateAutotoolsGnuConfigScriptsPhase
+      )
+    ''
+    + ''
+      cd runtimes
+    '';
 
   # libc++.so is a linker script which expands to multiple libraries,
   # libc++.so.1 and libc++abi.so or the external cxxabi. ld-wrapper doesn't
