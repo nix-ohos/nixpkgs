@@ -486,6 +486,11 @@ stdenv.mkDerivation (finalAttrs: {
       substituteInPlace Makefile.pre.in \
         --replace-fail '$(LN) -f $(INSTSONAME) $@' '$(LN) -sf $(INSTSONAME) $@' \
         --replace-fail '$(LN) python$(LDVERSION)$(EXE)' '$(LN) -s python$(LDVERSION)$(EXE)'
+
+      # Match configure's Linux platform name and omit the HarmonyOS kernel
+      # release, whose spaces would split unquoted Makefile paths.
+      substituteInPlace Lib/${if pythonOlder "3.13" then "sysconfig.py" else "sysconfig/__init__.py"} \
+        --replace-fail 'osname.lower()' '("linux" if osname == "HarmonyOS" else osname.lower())'
     '';
 
   env = {
