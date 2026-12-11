@@ -59,6 +59,14 @@ stdenv.mkDerivation (finalAttrs: {
 
   strictDeps = true;
 
+  postPatch = lib.optionalString (stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS) ''
+    # LLVM's config.guess is outside sourceRoot, where the HarmonyOS hook searches.
+    (
+      cd ../llvm/cmake
+      updateAutotoolsGnuConfigScriptsPhase
+    )
+  '';
+
   cmakeFlags = [
     (lib.cmakeBool "LIBUNWIND_ENABLE_SHARED" enableShared)
     (lib.cmakeFeature "LLVM_ENABLE_RUNTIMES" "libunwind")
