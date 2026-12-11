@@ -21,6 +21,8 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-PzOyITUhnDnDxpX3txccJWfT4qF8eYwKkGBzIMuyaPI=";
   };
 
+  ${if stdenv.hostPlatform.isOHOS then "patches" else null} = [ ./ohos-scratch-file.patch ];
+
   nativeBuildInputs = [ lzip ];
 
   buildInputs = [ runtimeShellPackage ];
