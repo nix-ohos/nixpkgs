@@ -54,7 +54,10 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   # In stdenv-linux, prevent a dependency on bootstrap-tools.
-  preConfigure = "CONFIG_SHELL=/bin/sh";
+  # On native HarmonyOS, let libtool probe the same shell that make uses.
+  preConfigure = lib.optionalString (
+    !(stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS)
+  ) "CONFIG_SHELL=/bin/sh";
 
   postInstall = "rm -rf $out/share/doc";
 
