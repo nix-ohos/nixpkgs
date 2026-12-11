@@ -53,11 +53,17 @@ stdenv.mkDerivation (finalAttrs: {
     patchShebangs tests
   '';
 
-  # In stdenv-linux, prevent a dependency on bootstrap-tools.
-  # On native HarmonyOS, let libtool probe the same shell that make uses.
-  preConfigure = lib.optionalString (
-    !(stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS)
-  ) "CONFIG_SHELL=/bin/sh";
+  preConfigure =
+    if stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS then
+      ''
+        # Let libtool probe the Bash used by make. The installed scripts need
+        # the system shell because Bash loses their redirected FDs in subshells.
+        export gl_cv_posix_shell=/bin/sh
+        dontPatchShebangs=1
+      ''
+    else
+      # In stdenv-linux, prevent a dependency on bootstrap-tools.
+      "CONFIG_SHELL=/bin/sh";
 
   postInstall = "rm -rf $out/share/doc";
 
