@@ -34,9 +34,16 @@ stdenv.mkDerivation (finalAttrs: {
   # Some gnulib tests fail
   # - on Musl: https://github.com/NixOS/nixpkgs/pull/228714
   # - when building on Darwin (cross-compilation): test-nl_langinfo-mt fails
-  postPatch = lib.optionalString (stdenv.hostPlatform.isMusl || stdenv.buildPlatform.isDarwin) ''
-    substituteInPlace Makefile.in --replace-fail "gnulib-tests" ""
-  '';
+  postPatch =
+    lib.optionalString (stdenv.hostPlatform.isMusl || stdenv.buildPlatform.isDarwin) ''
+      substituteInPlace Makefile.in --replace-fail "gnulib-tests" ""
+    ''
+    # gnulib's stack overflow detection does not recognise the overflow on
+    # HarmonyOS; the test already skips systems where it does not work.
+    + lib.optionalString stdenv.hostPlatform.isOHOS ''
+      substituteInPlace tests/stack-overflow \
+        --replace-fail "*-midnightbsd*)" "*-midnightbsd* | *-linux-ohos*)"
+    '';
 
   nativeCheckInputs = [
     perl
