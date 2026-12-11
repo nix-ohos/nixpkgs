@@ -480,6 +480,12 @@ stdenv.mkDerivation (finalAttrs: {
       # extension modules resolve Py* symbols without linking libpython.
       substituteInPlace Makefile.pre.in \
         --replace-fail '$(BLDSHARED) -Wl,-h$(INSTSONAME)' '$(BLDSHARED) -Wl,-h$(INSTSONAME) -Wl,-z,global'
+    ''
+    + optionalString (stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS) ''
+      # The HarmonyOS app sandbox forbids hard links to regular files.
+      substituteInPlace Makefile.pre.in \
+        --replace-fail '$(LN) -f $(INSTSONAME) $@' '$(LN) -sf $(INSTSONAME) $@' \
+        --replace-fail '$(LN) python$(LDVERSION)$(EXE)' '$(LN) -s python$(LDVERSION)$(EXE)'
     '';
 
   env = {
