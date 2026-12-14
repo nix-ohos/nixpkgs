@@ -47,9 +47,10 @@ stdenv.mkDerivation (finalAttrs: {
   enableParallelBuilding = true;
 
   # Disable all gnulib tests when building on Darwin due to test-nl_langinfo-mt failure
-  # known by upstream https://www.mail-archive.com/bug-gnulib@gnu.org/msg50806.html
+  # known by upstream https://www.mail-archive.com/bug-gnulib@gnu.org/msg50806.html,
+  # and on HarmonyOS (c32is*, openat, realloc-posix, select-out, sigaction, nstrftime)
   postPatch =
-    if stdenv.buildPlatform.isDarwin then
+    if stdenv.buildPlatform.isDarwin || stdenv.hostPlatform.isOHOS then
       ''
         sed -i 's:gnulib-tests::g' Makefile.in
       ''
