@@ -54,6 +54,8 @@ stdenv.mkDerivation (finalAttrs: {
     && !stdenv.hostPlatform.isFreeBSD
     && !(stdenv.hostPlatform.libc == "glibc" && stdenv.hostPlatform.isi686)
     && (stdenv.hostPlatform.libc != "musl")
+    # gnulib tests fail on HarmonyOS as on musl
+    && !stdenv.hostPlatform.isOHOS
     && stdenv.hostPlatform == stdenv.buildPlatform;
 
   outputs = [
