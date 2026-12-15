@@ -22,6 +22,13 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-cbjW6PX+gfbG0NEQ44kiUfbOdu0JWr0xXibm4Rk6868=";
   };
 
+  # HarmonyOS does not allow hard links, and the tar of the bootstrap tools
+  # (used for __bootPackages) cannot extract the tarball's one: copy it instead.
+  ${if stdenv.buildPlatform.isOHOS then "unpackCmd" else null} = ''
+    tar -xf "$curSrc" --exclude=jq-${finalAttrs.version}/docs/content/manual/v1.8/manual.yml
+    cp jq-${finalAttrs.version}/docs/content/manual/{,v1.8/}manual.yml
+  '';
+
   outputs = [
     "bin"
     "doc"
