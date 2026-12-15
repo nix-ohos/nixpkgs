@@ -34,7 +34,9 @@ stdenv.mkDerivation (finalAttrs: {
     # avoid this, matching the approach from
     # https://lists.gnu.org/archive/html/bug-tar/2026-06/msg00013.html
     ./acl-2.4.0-name-conflicts.patch
-  ];
+  ]
+  # HarmonyOS does not allow hard links: extract hard-linked members as copies.
+  ++ lib.optional stdenv.hostPlatform.isOHOS ./ohos-copy-hard-links.patch;
 
   # gnutar tries to call into gettext between `fork` and `exec`,
   # which is not safe on darwin.

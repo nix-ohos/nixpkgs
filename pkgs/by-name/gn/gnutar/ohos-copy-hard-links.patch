@@ -1,0 +1,76 @@
+--- a/src/extract.c
++++ b/src/extract.c
+@@ -27,6 +27,7 @@
+ #include <priv-set.h>
+ #include <root-uid.h>
+ #include <utimens.h>
++#include <full-write.h>
+ 
+ #include "common.h"
+ 
+@@ -1490,6 +1491,54 @@
+   return -1;
+ }
+ 
++/* HarmonyOS does not allow hard links: give FILE_NAME its own copy of
++   LINK_NAME's contents instead.  */
++static int
++copy_instead_of_link (char const *link_name, char const *file_name)
++{
++  struct stat st;
++  char buf[BUFSIZ];
++  ssize_t n;
++  int e, out, in = openat (chdir_fd, link_name, O_RDONLY | O_BINARY);
++  if (in < 0)
++    return -1;
++  if (fstat (in, &st) != 0 || !S_ISREG (st.st_mode))
++    {
++      close (in);
++      errno = EPERM;
++      return -1;
++    }
++  out = openat (chdir_fd, file_name, O_WRONLY | O_BINARY | O_CREAT | O_EXCL,
++		st.st_mode & MODE_ALL);
++  if (out < 0)
++    {
++      e = errno;
++      close (in);
++      errno = e;
++      return -1;
++    }
++  while ((n = read (in, buf, sizeof buf)) > 0)
++    if (full_write (out, buf, n) != n)
++      {
++	n = -1;
++	break;
++      }
++  e = errno;
++  close (in);
++  if (close (out) != 0 && n == 0)
++    {
++      n = -1;
++      e = errno;
++    }
++  if (n < 0)
++    {
++      unlinkat (chdir_fd, file_name, 0);
++      errno = e;
++      return -1;
++    }
++  return 0;
++}
++
+ static int
+ extract_link (char *file_name, MAYBE_UNUSED int typeflag)
+ {
+@@ -1510,6 +1559,10 @@
+       int status = linkat (chdir_fd, link_name, chdir_fd, file_name, 0);
+       e = errno;
+ 
++      if (status != 0 && (e == EACCES || e == EPERM)
++	  && copy_instead_of_link (link_name, file_name) == 0)
++	return 0;
++
+       if (status == 0)
+ 	{
+ 	  if (delayed_link_table
