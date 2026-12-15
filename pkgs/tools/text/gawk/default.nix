@@ -101,8 +101,10 @@ stdenv.mkDerivation (finalAttrs: {
           rm "$out"/bin/gawkbug
         ''
     )
+    # HarmonyOS forbids hard links, so the install hook's `ln gawk gawk-VERSION`
+    # fails quietly in native builds and there may be nothing to remove.
     + ''
-      rm "$out"/bin/gawk-*
+      rm ${lib.optionalString stdenv.buildPlatform.isOHOS "-f "}"$out"/bin/gawk-*
       ln -s gawk.1 "''${!outputMan}"/share/man/man1/awk.1
     '';
 
