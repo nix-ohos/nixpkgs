@@ -69,8 +69,9 @@ stdenv.mkDerivation (finalAttrs: {
 
   # HarmonyOS app uids (such as 20020094) do not fit the v7 and ustar header
   # fields that most of the testsuite uses, so native builds cannot pass it.
+  # `make installcheck` runs the same testsuite.
   doCheck = !stdenv.buildPlatform.isOHOS;
-  doInstallCheck = true;
+  doInstallCheck = !stdenv.buildPlatform.isOHOS;
   nativeInstallCheckInputs = [ versionCheckHook ];
 
   meta = {
