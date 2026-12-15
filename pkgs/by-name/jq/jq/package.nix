@@ -85,7 +85,12 @@ stdenv.mkDerivation (finalAttrs: {
   ]
   ++ lib.optional (!onigurumaSupport) "--with-oniguruma=no"
   # jq is linked to libjq:
-  ++ lib.optional (!stdenv.hostPlatform.isDarwin) "LDFLAGS=-Wl,-rpath,\\\${libdir}";
+  ++ lib.optional (
+    !stdenv.hostPlatform.isDarwin && !stdenv.hostPlatform.isOHOS
+  ) "LDFLAGS=-Wl,-rpath,\\\${libdir}"
+  # The HarmonyOS loader ignores a whole RUNPATH that has a `$` token other
+  # than $ORIGIN, so configure's test programs would not find libunwind.
+  ++ lib.optional stdenv.hostPlatform.isOHOS "LDFLAGS=-Wl,-rpath,${placeholder "out"}/lib";
 
   # jq binary includes the whole `configureFlags` in:
   # https://github.com/jqlang/jq/commit/583e4a27188a2db097dd043dd203b9c106bba100
