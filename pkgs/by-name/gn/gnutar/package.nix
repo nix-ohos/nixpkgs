@@ -67,7 +67,9 @@ stdenv.mkDerivation (finalAttrs: {
     stdenv.hostPlatform.system == "armv7l-linux" || stdenv.hostPlatform.isSunOS
   ) "1";
 
-  doCheck = true;
+  # HarmonyOS app uids (such as 20020094) do not fit the v7 and ustar header
+  # fields that most of the testsuite uses, so native builds cannot pass it.
+  doCheck = !stdenv.buildPlatform.isOHOS;
   doInstallCheck = true;
   nativeInstallCheckInputs = [ versionCheckHook ];
 
