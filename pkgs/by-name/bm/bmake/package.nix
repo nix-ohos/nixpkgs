@@ -65,6 +65,17 @@ stdenv.mkDerivation (finalAttrs: {
     ++ lib.optional (
       stdenv.hostPlatform.isDarwin && lib.getName stdenv != "bootstrap-stage1-stdenv-darwin"
     ) "export"
+    # HarmonyOS apps cannot read /, which these tests cd to and read, and its
+    # /bin/sh words "not found" and signal exits differently.
+    ++ lib.optionals stdenv.buildPlatform.isOHOS [
+      "dir"
+      "opt-chdir"
+      "opt-where-am-i"
+      "sh-leading-hyphen"
+      "var-op-shell"
+      "varname-dot-curdir"
+      "varname-dot-path"
+    ]
   );
 
   __structuredAttrs = true;
@@ -82,6 +93,13 @@ stdenv.mkDerivation (finalAttrs: {
       -e '/deptgt-delete_on_error/d' \
       -e '/shell-ksh/d'
     substituteInPlace unit-tests/opt-chdir.exp --replace "File name" "Filename"
+  ''
+  # HarmonyOS apps cannot read /, so bmake drops `-m /` from its search path
+  # and the unit tests then include the shipped mk files. Point -m at an empty
+  # directory instead, which keeps the system makefiles out as intended.
+  + lib.optionalString stdenv.buildPlatform.isOHOS ''
+    mkdir -p "$NIX_BUILD_TOP/no-sys-mk"
+    substituteInPlace Makefile --replace-fail ' -r -m / ' " -r -m $NIX_BUILD_TOP/no-sys-mk "
   '';
 
   buildPhase = ''
