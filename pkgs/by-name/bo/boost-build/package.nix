@@ -97,6 +97,12 @@ stdenv.mkDerivation {
 
   __structuredAttrs = true;
 
+  # The LLVM bintools on HarmonyOS include windres, so the bintools setup hook
+  # exports WINDRES and build.sh would embed a Windows resource into b2.
+  ${if stdenv.hostPlatform.isOHOS then "env" else null} = {
+    B2_DONT_EMBED_MANIFEST = "1";
+  };
+
   meta = {
     homepage = "https://www.boost.org/build/";
     license = lib.licenses.boost;
