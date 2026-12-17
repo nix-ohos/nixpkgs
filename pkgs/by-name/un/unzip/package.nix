@@ -113,7 +113,9 @@ stdenv.mkDerivation (finalAttrs: {
 
   installFlags = [
     "prefix=${placeholder "out"}"
-  ];
+  ]
+  # HarmonyOS forbids hard links; zipinfo works as a symlink to unzip too.
+  ++ lib.optional stdenv.buildPlatform.isOHOS "LN=ln -s";
 
   setupHook = ./setup-hook.sh;
 
