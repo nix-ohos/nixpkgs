@@ -74,6 +74,7 @@ let
 
   needUserConfig =
     stdenv.hostPlatform != stdenv.buildPlatform
+    || stdenv.hostPlatform.isOHOS
     || enablePython
     || useMpi
     || (stdenv.hostPlatform.isDarwin && enableShared);
@@ -362,7 +363,9 @@ stdenv.mkDerivation {
     # uniform way for clang and gcc (which works thanks to our cc-wrapper).
     # We pass toolset later which will make b2 invoke everything in the right
     # way -- the other toolset in user-config.jam will be ignored.
-    + lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) ''
+    # HarmonyOS needs this natively too: without a triple, B2's Linux rules add
+    # --target=<arch>-pc-linux, which replaces the wrapper's OHOS target.
+    + lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform || stdenv.hostPlatform.isOHOS) ''
       cat << EOF >> user-config.jam
       using gcc : cross : ${stdenv.cc.targetPrefix}c++
         : <archiver>$AR
