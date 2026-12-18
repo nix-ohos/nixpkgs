@@ -46,6 +46,12 @@ stdenv.mkDerivation (finalAttrs: {
 
   strictDeps = true;
 
+  # HarmonyOS forbids hard links. The build-tree link is only installed as a
+  # copy anyway, so copy it right away.
+  ${if stdenv.buildPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace Makefile --replace-fail 'ln -f lowdown$(EXESUFFIX) lowdown-diff' 'cp -f lowdown$(EXESUFFIX) lowdown-diff'
+  '';
+
   # The Darwin sandbox calls fail inside Nix builds, presumably due to
   # being nested inside another sandbox.
   preConfigure = lib.optionalString (stdenv.hostPlatform.isDarwin && !enableDarwinSandbox) ''
