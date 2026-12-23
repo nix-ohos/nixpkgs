@@ -42,6 +42,12 @@ buildPythonPackage (finalAttrs: {
       --replace-fail '    if not hasattr(os, "link"):' '    if True:'
   '';
 
+  # HarmonyOS creates a regular file for open("missing/", O_CREAT) instead of
+  # failing with EISDIR (Linux) or ENOENT (macOS).
+  ${if stdenv.hostPlatform.isOHOS then "disabledTests" else null} = [
+    "test_trailing_slash_path_raises_instead_of_retrying"
+  ];
+
   pythonImportsCheck = [ "filelock" ];
 
   disabledTestPaths = [
