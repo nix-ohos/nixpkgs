@@ -35,6 +35,13 @@ buildPythonPackage (finalAttrs: {
     pytestCheckHook
   ];
 
+  # The HarmonyOS app sandbox refuses hard links (EACCES), which the tests marked
+  # requires_hard_links need; they skip those only where os.link is missing.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace tests/conftest.py \
+      --replace-fail '    if not hasattr(os, "link"):' '    if True:'
+  '';
+
   pythonImportsCheck = [ "filelock" ];
 
   disabledTestPaths = [
