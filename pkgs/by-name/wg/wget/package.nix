@@ -129,6 +129,12 @@ stdenv.mkDerivation (finalAttrs: {
       # just return magic "skip" exit code 77
       sed -i 's/^exit/exit 77 #/' $f
     done
+  ''
+  # Test-k.py expects Unix file names, but asks for Windows ones on any system
+  # other than Linux and Darwin.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace testenv/Test-k.py \
+      --replace-fail '["Linux", "Darwin"]' '["Linux", "Darwin", "HarmonyOS"]'
   '';
 
   nativeCheckInputs = [
