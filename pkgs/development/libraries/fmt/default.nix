@@ -44,6 +44,18 @@ let
 
       doCheck = true;
 
+      # Two tests need what HarmonyOS's libc does differently: tmpfile() fails
+      # in the app sandbox (EACCES), and setvbuf() with no buffer of its own
+      # ignores _IOLBF.
+      ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+        substituteInPlace test/c-test.c \
+          --replace-fail '  test_print();' ""
+        substituteInPlace test/os-test.cc \
+          --replace-fail \
+            $'// Windows CRT implements _IOLBF incorrectly (full buffering).\n#  ifndef _WIN32' \
+            $'#  if !defined(_WIN32) && !defined(__OHOS__)'
+      '';
+
       passthru.tests = {
         inherit
           mpd
