@@ -18,11 +18,18 @@ stdenv.mkDerivation (finalAttrs: {
 
   nativeBuildInputs = [ cmake ];
 
-  cmakeFlags = lib.optionals stdenv.hostPlatform.isStatic [
-    # One of the examples tests shared library support
-    # and fails linking.
-    "-DDOCTEST_WITH_TESTS=OFF"
-  ];
+  cmakeFlags =
+    lib.optionals stdenv.hostPlatform.isStatic [
+      # One of the examples tests shared library support
+      # and fails linking.
+      "-DDOCTEST_WITH_TESTS=OFF"
+    ]
+    # With clang, DOCTEST_BREAK_INTO_DEBUGGER() is __builtin_debugtrap(), which
+    # is `brk #0xf000` on AArch64. SIGTRAP leaves the PC on the brk, so when the
+    # debugger test's handler returns, the brk runs again, forever.
+    ++ lib.optionals stdenv.hostPlatform.isOHOS [
+      (lib.cmakeFeature "CMAKE_CTEST_ARGUMENTS" "--exclude-regex;^doctest/test_debugger")
+    ];
 
   doCheck = true;
 
