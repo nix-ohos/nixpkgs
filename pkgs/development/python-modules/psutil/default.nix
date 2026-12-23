@@ -35,6 +35,15 @@ buildPythonPackage (finalAttrs: {
     ''
       substituteInPlace psutil/arch/osx/cpu.c \
         --replace-fail kIOMainPortDefault kIOMasterPortDefault
+    ''
+    # HarmonyOS's libc declares struct utmpx but has no utmpx functions; use
+    # stubs like musl's, so users() returns an empty list.
+    + lib.optionalString stdenv.hostPlatform.isOHOS ''
+      substituteInPlace psutil/arch/posix/users.c \
+        --replace-fail '#include <utmpx.h>' '#include <utmpx.h>
+      static void setutxent(void) {}
+      static void endutxent(void) {}
+      static struct utmpx *getutxent(void) { return NULL; }'
     '';
 
   build-system = [ setuptools ];
