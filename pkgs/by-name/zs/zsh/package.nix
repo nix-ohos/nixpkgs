@@ -81,7 +81,13 @@ stdenv.mkDerivation (finalAttrs: {
   checkFlags = map (T: "TESTNUM=${T}") (lib.stringToCharacters "ABCDEVW");
 
   # XXX: think/discuss about this, also with respect to nixos vs nix-on-X
-  postInstall = ''
+  postInstall =
+    let
+      # HarmonyOS locks the mode of an ELF file once it has run, and the fixup
+      # phase still changes it; so run the copy in the build tree there.
+      zshToRun = if stdenv.hostPlatform.isOHOS then "Src/zsh" else "$out/bin/zsh";
+    in
+    ''
         make install.info install.html
         mkdir -p $out/etc/
         cat > $out/etc/zshenv <<EOF
@@ -111,7 +117,7 @@ stdenv.mkDerivation (finalAttrs: {
         ${
           if stdenv.hostPlatform == stdenv.buildPlatform then
             ''
-              $out/bin/zsh -c "zcompile $out/etc/zshenv"
+              ${zshToRun} -c "zcompile $out/etc/zshenv"
             ''
           else
             ''
