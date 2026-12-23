@@ -165,6 +165,21 @@ python3.pkgs.buildPythonApplication (finalAttrs: {
         # pch doesn't work quite right on FreeBSD, I think
         "test cases/common/13 pch"
       ]
+      ++ lib.optionals stdenv.hostPlatform.isOHOS [
+        # HarmonyOS's libc has no lchmod, which the test expects from every
+        # C library on Linux other than old glibc.
+        "test cases/common/36 has function"
+        # HarmonyOS's dynamic linker does not resolve a dlopen()ed module's
+        # undefined symbols from the libraries the executable links, which
+        # this test's module relies on. Symbols exported by the executable
+        # itself, and libraries the module links, do work.
+        "test cases/common/117 shared module"
+        # The cc-wrapper adds -Wno-unused-command-line-argument (as pkgsLLVM's
+        # does) after Meson's -Werror=unused-command-line-argument, so the
+        # -msse4.2 that clang ignores on AArch64 looks supported, and the
+        # SSE4.2 code then fails to compile.
+        "test cases/common/147 simd"
+      ]
       ++ lib.optionals python3.isPyPy [
         # fails for unknown reason
         "test cases/python/4 custom target depends extmodule"
