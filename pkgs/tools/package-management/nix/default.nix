@@ -171,9 +171,15 @@ let
 
   # HarmonyOS support (the source changes of our Nix branch): its own system
   # name (aarch64-ohos), replacing files the system has locked, and avoiding the
-  # system calls that its seccomp policy answers with SIGSYS. Applied only
-  # there, so that `nix` is not rebuilt for other platforms.
-  ohosPatches = lib.optionals stdenv.hostPlatform.isOHOS [ ./patches/ohos-2.35.patch ];
+  # system calls that its seccomp policy answers with SIGSYS, and not writing
+  # through a reference to a flexible array member, for which Clang (20 and
+  # later, C++23) computes a zero object size that the fortified memcpy of
+  # HarmonyOS's libc then aborts on. Applied only there, so that `nix` is not
+  # rebuilt for other platforms.
+  ohosPatches = lib.optionals stdenv.hostPlatform.isOHOS [
+    ./patches/ohos-2.35.patch
+    ./patches/ohos-2.35-libexpr-fortify.patch
+  ];
 in
 lib.makeExtensible (
   self:

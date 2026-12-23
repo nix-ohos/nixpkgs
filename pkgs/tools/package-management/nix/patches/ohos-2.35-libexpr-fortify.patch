@@ -1,0 +1,37 @@
+fix(libexpr): copy string data through data() to avoid a false fortify abort
+
+
+diff --git a/src/libexpr/eval.cc b/src/libexpr/eval.cc
+index 79652ee..f93aabd 100644
+--- a/src/libexpr/eval.cc
++++ b/src/libexpr/eval.cc
+@@ -97,8 +97,9 @@ const StringData & StringData::make(EvalMemory & mem, std::string_view s)
+     if (s.empty())
+         return ""_sds;
+     auto & res = alloc(mem, s.size());
+-    std::memcpy(&res.data_, s.data(), s.size());
+-    res.data_[s.size()] = '\0';
++    /* Through data(), see StringData::make(std::pmr::memory_resource &, ...). */
++    std::memcpy(res.data(), s.data(), s.size());
++    res.data()[s.size()] = '\0';
+     return res;
+ }
+ 
+diff --git a/src/libexpr/include/nix/expr/value.hh b/src/libexpr/include/nix/expr/value.hh
+index 913a44b..db557f8 100644
+--- a/src/libexpr/include/nix/expr/value.hh
++++ b/src/libexpr/include/nix/expr/value.hh
+@@ -286,8 +286,11 @@ public:
+     {
+         auto & res =
+             *new (resource.allocate(sizeof(StringData) + s.size() + 1, alignof(StringData))) StringData(s.size());
+-        std::memcpy(res.data_, s.data(), s.size());
+-        res.data_[s.size()] = '\0';
++        /* Write through data(), not data_: Clang takes `res` to be a complete
++           StringData, folds __builtin_object_size(res.data_, 0) to 0, and a
++           fortified memcpy (as in HarmonyOS's libc) then aborts. */
++        std::memcpy(res.data(), s.data(), s.size());
++        res.data()[s.size()] = '\0';
+         return res;
+     }
+ };

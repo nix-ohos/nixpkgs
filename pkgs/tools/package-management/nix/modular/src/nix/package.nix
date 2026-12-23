@@ -25,7 +25,9 @@
   # Whether to link against mimalloc for malloc override.
   # Significantly improves evaluation performance on allocation-heavy
   # workloads (~10-15% on large evaluations).
-  withMimalloc ? !stdenv.hostPlatform.isWindows,
+  # On HarmonyOS every mimalloc test crashes at startup (SIGSEGV or SIGPIPE),
+  # so Nix uses the system malloc there.
+  withMimalloc ? !stdenv.hostPlatform.isWindows && !stdenv.hostPlatform.isOHOS,
 
   # Whether to embed the public C API into the `nix` executable so plugins can
   # resolve those symbols without linking Nix libraries directly.
