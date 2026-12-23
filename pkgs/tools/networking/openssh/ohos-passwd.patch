@@ -1,0 +1,84 @@
+--- a/openbsd-compat/bsd-misc.c
++++ b/openbsd-compat/bsd-misc.c
+@@ -538,3 +538,62 @@
+ 	return MSAN_OPTIONS;
+ }
+ #endif
++
++#ifdef __OHOS__
++#include <pwd.h>
++#undef getpwuid
++#undef getpwnam
++struct passwd *getpwuid(uid_t);
++struct passwd *getpwnam(const char *);
++
++/*
++ * HarmonyOS has no passwd entry for the user an app (such as a terminal) runs
++ * as. Make one up for the current user from the environment that the app set
++ * up, as login(1) would have from the entry.
++ */
++static struct passwd *
++ohos_current_user(void)
++{
++	static struct passwd pw;
++	static char name[64];
++	const char *s;
++
++	if ((s = getenv("USER")) != NULL && *s != '\0' &&
++	    strlen(s) < sizeof(name))
++		strlcpy(name, s, sizeof(name));
++	else
++		snprintf(name, sizeof(name), "u%lu", (u_long)getuid());
++	pw.pw_name = name;
++	pw.pw_passwd = "*";
++	pw.pw_uid = getuid();
++	pw.pw_gid = getgid();
++	pw.pw_gecos = "";
++	s = getenv("HOME");
++	pw.pw_dir = (char *)(s != NULL && *s == '/' ? s : "/");
++	s = getenv("SHELL");
++	pw.pw_shell = (char *)(s != NULL && *s == '/' ? s : "/bin/sh");
++	return &pw;
++}
++
++struct passwd *
++ohos_getpwuid(uid_t uid)
++{
++	struct passwd *pw = getpwuid(uid);
++
++	if (pw == NULL && uid == getuid())
++		pw = ohos_current_user();
++	return pw;
++}
++
++struct passwd *
++ohos_getpwnam(const char *name)
++{
++	struct passwd *pw = getpwnam(name);
++
++	if (pw == NULL && name != NULL &&
++	    getpwuid(getuid()) == NULL &&
++	    strcmp(name, ohos_current_user()->pw_name) == 0)
++		pw = ohos_current_user();
++	return pw;
++}
++#endif /* __OHOS__ */
+--- a/openbsd-compat/openbsd-compat.h
++++ b/openbsd-compat/openbsd-compat.h
+@@ -392,4 +392,16 @@
+ # endif /* __GNU_LIBRARY__ && __GLIBC_PREREQ */
+ #endif /* HAVE_FEATURES_H && _FORTIFY_SOURCE */
+ 
++#ifdef __OHOS__
++/*
++ * HarmonyOS has no passwd entry for the user an app runs as; see
++ * ohos_getpwuid() in bsd-misc.c.
++ */
++struct passwd;
++struct passwd *ohos_getpwuid(uid_t);
++struct passwd *ohos_getpwnam(const char *);
++# define getpwuid(uid) ohos_getpwuid(uid)
++# define getpwnam(name) ohos_getpwnam(name)
++#endif
++
+ #endif /* _OPENBSD_COMPAT_H */

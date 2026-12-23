@@ -85,6 +85,9 @@ stdenv.mkDerivation (finalAttrs: {
       hash = "sha256-78EBwPsR5NREMGQYvfFLBeW6p4AyrnMs8rEGwdiTt0g=";
     })
   ]
+  # HarmonyOS has no passwd entry for the user that a terminal app runs as, so
+  # ssh would stop with "No user exists for uid". Fall back to the environment.
+  ++ lib.optional stdenv.hostPlatform.isOHOS ./ohos-passwd.patch
   ++ extraPatches;
 
   postPatch =
