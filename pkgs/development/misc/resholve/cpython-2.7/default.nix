@@ -208,6 +208,22 @@ let
       substituteInPlace $i --replace /usr/include/ ${stdenv.cc.libc}/include/
     done
   ''
+  # As for Python 3 on HarmonyOS (see ../../../interpreters/python/cpython):
+  # take the system as Linux, which `uname -s` (HarmonyOS) and the platform
+  # name (with the kernel release, which has spaces) do not; link libpython
+  # with -z global so that extension modules find its symbols; and make
+  # symbolic links, since the app sandbox forbids hard links.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace configure \
+      --replace-fail 'ac_sys_system=`uname -s`' 'ac_sys_system=Linux'
+    substituteInPlace Lib/sysconfig.py \
+      --replace-fail "osname = osname.lower()" "osname = 'linux' if osname == 'HarmonyOS' else osname.lower()"
+    substituteInPlace Lib/distutils/util.py \
+      --replace-fail "osname = string.lower(osname)" "osname = 'linux' if osname == 'HarmonyOS' else string.lower(osname)"
+    substituteInPlace Makefile.pre.in \
+      --replace-fail '$(BLDSHARED) -Wl,-h$(INSTSONAME)' '$(BLDSHARED) -Wl,-h$(INSTSONAME) -Wl,-z,global' \
+      --replace-fail '$(LN) -f $(INSTSONAME) $@' '$(LN) -sf $(INSTSONAME) $@'
+  ''
   + lib.optionalString stdenv.hostPlatform.isDarwin ''
     substituteInPlace configure --replace '`/usr/bin/arch`' '"i386"'
     substituteInPlace Lib/multiprocessing/__init__.py \
