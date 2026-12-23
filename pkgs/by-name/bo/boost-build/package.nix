@@ -69,6 +69,20 @@ stdenv.mkDerivation {
     ''
     + lib.optionalString (useBoost ? version && lib.versionAtLeast useBoost.version "1.82") ''
       patchShebangs --build src/engine/build.sh
+    ''
+    # HarmonyOS's libc also sets the end-of-file indicator when a read of a
+    # non-blocking pipe would block. b2 then takes an action's output as ended,
+    # closes the pipe, and the action dies of SIGPIPE when it writes again (a
+    # compiler printing a warning). Only a read without an error is the end.
+    + lib.optionalString stdenv.hostPlatform.isOHOS ''
+      substituteInPlace src/engine/execunix.cpp \
+        --replace-fail '    return feof( cmdtab[ i ].stream[ s ] );' \
+          '    if ( ferror( cmdtab[ i ].stream[ s ] ) && errno == EAGAIN )
+          {
+              clearerr( cmdtab[ i ].stream[ s ] );
+              return 0;
+          }
+          return feof( cmdtab[ i ].stream[ s ] );'
     '';
 
   nativeBuildInputs = [
