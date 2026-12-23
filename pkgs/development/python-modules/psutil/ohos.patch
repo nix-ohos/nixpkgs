@@ -1,0 +1,61 @@
+diff --git a/psutil/arch/linux/net.c b/psutil/arch/linux/net.c
+--- a/psutil/arch/linux/net.c
++++ b/psutil/arch/linux/net.c
+@@ -93,7 +93,7 @@
+         }
+     }
+     else {
+-        if ((errno == EOPNOTSUPP) || (errno == EINVAL)) {
++        if ((errno == EOPNOTSUPP) || (errno == EINVAL) || (errno == EACCES)) {
+             // EOPNOTSUPP may occur in case of wi-fi cards.
+             // For EINVAL see:
+             // https://github.com/giampaolo/psutil/issues/797
+diff --git a/psutil/arch/posix/users.c b/psutil/arch/posix/users.c
+--- a/psutil/arch/posix/users.c
++++ b/psutil/arch/posix/users.c
+@@ -12,6 +12,14 @@
+ 
+ #include <utmpx.h>
+ 
++#ifdef __OHOS__
++// HarmonyOS's libc declares struct utmpx but has no utmpx functions; use
++// stubs like musl's, so users() returns an empty list.
++static void setutxent(void) {}
++static void endutxent(void) {}
++static struct utmpx *getutxent(void) { return NULL; }
++#endif
++
+ 
+ static void
+ setup() {
+diff --git a/psutil/_pslinux.py b/psutil/_pslinux.py
+--- a/psutil/_pslinux.py
++++ b/psutil/_pslinux.py
+@@ -471,9 +471,9 @@
+                 # values are expressed in 4 kilo bytes, we want
+                 # bytes instead
+                 if line.startswith(b'pswpin'):
+-                    sin = int(line.split(b' ')[1]) * 4 * 1024
++                    sin = int(line.split()[1]) * 4 * 1024
+                 elif line.startswith(b'pswpout'):
+-                    sout = int(line.split(b' ')[1]) * 4 * 1024
++                    sout = int(line.split()[1]) * 4 * 1024
+                 if sin is not None and sout is not None:
+                     break
+             else:
+@@ -1510,7 +1510,14 @@
+     with open_binary(path) as f:
+         for line in f:
+             if line.startswith(b'btime'):
+-                return float(line.strip().split()[1])
++                btime = float(line.strip().split()[1])
++                if btime == 0:
++                    # HarmonyOS reports btime 0; derive it from the uptime.
++                    import time
++                    with open_binary(f"{get_procfs_path()}/uptime") as u:
++                        uptime = float(u.read().split()[0])
++                    return time.time() - uptime
++                return btime
+         msg = f"line 'btime' not found in {path}"
+         raise RuntimeError(msg)
+ 
