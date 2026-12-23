@@ -1,0 +1,47 @@
+HarmonyOS: also redirect the fortified open() entry points.
+
+--- a/libredirect.c
++++ b/libredirect.c
+@@ -219,6 +219,42 @@
+ WRAPPER_DEF(openat64)
+ #endif
+ 
++#ifdef __OHOS__
++// With _FORTIFY_SOURCE, HarmonyOS's libc turns open() and openat() calls
++// without a mode into calls to these.
++WRAPPER(int, __open_chk)(const char * path, int flags)
++{
++    int (*open_chk_real) (const char *, int) = LOOKUP_REAL(__open_chk);
++    char buf[PATH_MAX];
++    return open_chk_real(rewrite(path, buf), flags);
++}
++WRAPPER_DEF(__open_chk)
++
++WRAPPER(int, __open64_chk)(const char * path, int flags)
++{
++    int (*open64_chk_real) (const char *, int) = LOOKUP_REAL(__open64_chk);
++    char buf[PATH_MAX];
++    return open64_chk_real(rewrite(path, buf), flags);
++}
++WRAPPER_DEF(__open64_chk)
++
++WRAPPER(int, __openat_chk)(int dirfd, const char * path, int flags)
++{
++    int (*openat_chk_real) (int, const char *, int) = LOOKUP_REAL(__openat_chk);
++    char buf[PATH_MAX];
++    return openat_chk_real(dirfd, rewrite(path, buf), flags);
++}
++WRAPPER_DEF(__openat_chk)
++
++WRAPPER(int, __openat64_chk)(int dirfd, const char * path, int flags)
++{
++    int (*openat64_chk_real) (int, const char *, int) = LOOKUP_REAL(__openat64_chk);
++    char buf[PATH_MAX];
++    return openat64_chk_real(dirfd, rewrite(path, buf), flags);
++}
++WRAPPER_DEF(__openat64_chk)
++#endif
++
+ WRAPPER(FILE *, fopen)(const char * path, const char * mode)
+ {
+     FILE * (*fopen_real) (const char *, const char *) = LOOKUP_REAL(fopen);

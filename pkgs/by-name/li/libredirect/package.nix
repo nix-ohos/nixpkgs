@@ -32,6 +32,11 @@ else
       cp ${./test.c} test.c
     '';
 
+    # With _FORTIFY_SOURCE, HarmonyOS's libc turns open() and openat() calls
+    # without a mode into calls to __open_chk() and friends, which need
+    # redirecting too.
+    ${if stdenv.hostPlatform.isOHOS then "patches" else null} = [ ./ohos-fortify-open.patch ];
+
     outputs = [
       "out"
       "hook"
