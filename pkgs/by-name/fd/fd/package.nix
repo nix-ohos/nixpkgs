@@ -24,7 +24,11 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   nativeBuildInputs = [ installShellFiles ];
 
-  buildInputs = [ rust-jemalloc-sys ];
+  # On HarmonyOS jemalloc crashes when threads exit (in tsd_cleanup), so fd uses
+  # the system allocator there.
+  buildInputs = lib.optional (!stdenv.hostPlatform.isOHOS) rust-jemalloc-sys;
+  ${if stdenv.hostPlatform.isOHOS then "buildNoDefaultFeatures" else null} = true;
+  ${if stdenv.hostPlatform.isOHOS then "buildFeatures" else null} = [ "completions" ];
 
   # skip flaky test
   checkFlags = [

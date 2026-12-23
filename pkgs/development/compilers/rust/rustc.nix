@@ -415,8 +415,10 @@ stdenv.mkDerivation (finalAttrs: {
   buildInputs = [
     bashNonInteractive
     openssl
-    rust-jemalloc-sys
   ]
+  # On HarmonyOS jemalloc crashes when threads exit (in tsd_cleanup), and rustc
+  # is built without it anyway (rust.jemalloc is off).
+  ++ optional (!stdenv.hostPlatform.isOHOS) rust-jemalloc-sys
   ++ optionals stdenv.hostPlatform.isDarwin [
     zlib
   ]
