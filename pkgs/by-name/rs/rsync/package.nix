@@ -137,6 +137,30 @@ stdenv.mkDerivation (finalAttrs: {
         ]
         # This test assumes that every Linux libc provides glibc malloc stats.
         ++ lib.optional stdenv.hostPlatform.isMusl "misc-coverage"
+        # The HarmonyOS app sandbox forbids hard links (which --link-dest, -H
+        # and the setup of some tests make), /dev/shm, and setting the times of
+        # a FIFO; the user has no passwd entry; `locale` is missing; and the
+        # tests' LD_PRELOAD shims do not catch rsync's file I/O there.
+        ++ lib.optionals stdenv.hostPlatform.isOHOS [
+          "alt-dest-deep"
+          "append-abort-mid-write"
+          "backup-crossdev-copy"
+          "batch-only-remove-source-regression"
+          "daemon-auth-users-comma-only"
+          "hands"
+          "hardlinks-deep"
+          "itemize"
+          "link-dest-pathroot"
+          "link-dest-relative-basis"
+          "operator-path-link-dest"
+          "output-control-chars"
+          "relative"
+          "rrsync-pull-arg-shapes"
+          "rrsync-root-relative-paths"
+          "source-change-size-continues"
+          "variety"
+          "variety-symlink-traversal"
+        ]
         # These require a native compiler and dynamic interposition.
         ++ lib.optionals (stdenv.buildPlatform != stdenv.hostPlatform) [
           "link-dest-symlink-enotsup"
