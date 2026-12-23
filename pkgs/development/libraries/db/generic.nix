@@ -97,10 +97,17 @@ stdenv.mkDerivation (
     ++ lib.optional dbmSupport "--enable-dbm"
     ++ lib.optional stdenv.hostPlatform.isFreeBSD "--with-pic";
 
-    preConfigure = ''
-      cd build_unix
-      configureScript=../dist/configure
-    '';
+    preConfigure =
+      # The HarmonyOS stdenv updates config.guess in a preConfigure hook, which
+      # runs after this cd and so misses dist/config.guess, which is too old
+      # to know HarmonyOS.
+      lib.optionalString stdenv.buildPlatform.isOHOS ''
+        updateAutotoolsGnuConfigScriptsPhase
+      ''
+      + ''
+        cd build_unix
+        configureScript=../dist/configure
+      '';
 
     postInstall = ''
       rm -rf $out/docs
