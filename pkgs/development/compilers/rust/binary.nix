@@ -49,7 +49,10 @@ rec {
     ++ lib.optional (
       !stdenv.hostPlatform.isDarwin && !stdenv.hostPlatform.isFreeBSD && !stdenv.hostPlatform.isOHOS
     ) gcc.cc.lib
-    ++ lib.optional (!stdenv.hostPlatform.isDarwin) zlib;
+    ++ lib.optional (!stdenv.hostPlatform.isDarwin) zlib
+    # The bootstrap compiler comes with Cargo, which on HarmonyOS dynamically
+    # links OpenSSL (see cargo below).
+    ++ lib.optional (stdenv.hostPlatform.isOHOS && bootstrapping) openssl;
 
     strictDeps = true;
 
