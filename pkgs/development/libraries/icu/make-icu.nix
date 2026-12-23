@@ -66,6 +66,12 @@ let
     + lib.optionalString stdenv.hostPlatform.isAarch32 ''
       # From https://archlinuxarm.org/packages/armv7h/icu/files/icudata-stdlibs.patch
       sed -e 's/LDFLAGSICUDT=-nodefaultlibs -nostdlib/LDFLAGSICUDT=/' -i config/mh-linux
+    ''
+    + lib.optionalString stdenv.hostPlatform.isOHOS ''
+      # HarmonyOS's dynamic linker does not load a library without an executable
+      # segment, which is what the data library is when linked without the C
+      # runtime objects.
+      sed -e 's/LDFLAGSICUDT=-nodefaultlibs -nostdlib/LDFLAGSICUDT=/' -i config/mh-linux
     '';
 
     dontDisableStatic = withStatic;
