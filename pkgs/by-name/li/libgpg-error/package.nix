@@ -54,6 +54,13 @@ stdenv.mkDerivation (
         cp src/syscfg/lock-obj-pub.x86_64-unknown-linux-musl.h \
           src/syscfg/lock-obj-pub.aarch64-unknown-linux-ohos.h
       ''
+      # On HarmonyOS the user that builds has no passwd entry, so t-argparse
+      # cannot get the current user's name. Still build it, but don't run it.
+      + lib.optionalString stdenv.hostPlatform.isOHOS ''
+        substituteInPlace tests/Makefile.am \
+          --replace-fail 't-argparse t-logging' 't-logging' \
+          --replace-fail 'noinst_PROGRAMS = $(TESTS)' 'noinst_PROGRAMS = $(TESTS) t-argparse'
+      ''
       # Fails on powerpc64-linux
       # https://lists.gnupg.org/pipermail/gnupg-users/2026-July/068440.html
       + lib.optionalString (stdenv.hostPlatform.isPower64 && stdenv.hostPlatform.isBigEndian) ''
