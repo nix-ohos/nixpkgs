@@ -66,9 +66,19 @@ stdenv.mkDerivation (finalAttrs: {
 
   # The memory leak test fails on static Linux, despite passing on
   # dynamic Musl.
-  disabledTests = lib.optionals (stdenv.hostPlatform.isLinux && stdenv.hostPlatform.isStatic) [
-    "test_arena_constraints"
-  ];
+  disabledTests =
+    lib.optionals (stdenv.hostPlatform.isLinux && stdenv.hostPlatform.isStatic) [
+      "test_arena_constraints"
+    ]
+    # The tests are built with hidden visibility, so they hold private copies
+    # of the typeinfo for TBB's exception classes, and libc++ matches typeinfo
+    # by address on ELF: exceptions thrown by libtbb are not caught by type.
+    # test_malloc_compliance expects uname's release to start with x.y.z.
+    ++ lib.optionals stdenv.hostPlatform.isOHOS [
+      "test_global_control"
+      "test_tbb_header"
+      "test_malloc_compliance"
+    ];
 
   # Disable failing tests on musl
   # test/conformance/conformance_resumable_tasks.cpp:37:24: error: ‘suspend’ is not a member of ‘tbb::v1::task’; did you mean ‘tbb::detail::r1::suspend’?
