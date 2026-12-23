@@ -87,7 +87,10 @@ stdenv.mkDerivation (finalAttrs: {
     # failed to set permissions on ...: Operation not permitted
     testArgs+=(-xrepo::init::extended_1)
     testArgs+=(-xrepo::template::extended_with_template_and_shared_mode)
-
+    ${lib.optionalString stdenv.buildPlatform.isOHOS ''
+      # HarmonyOS forbids hard links, so a local clone copies the objects.
+      testArgs+=(-xclone::local::hardlinks)
+    ''}
     (
       set -x
       ./libgit2_tests ''${testArgs[@]}
