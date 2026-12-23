@@ -70,6 +70,15 @@ stdenv.mkDerivation (finalAttrs: {
       (getVersionFile "openmp/run-lit-directly.patch")
     ];
 
+  # HarmonyOS's libc has no pthread_cancel either, so skip thread cancellation
+  # as on Android.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace ${
+      if lib.versionAtLeast release_version "23" then "../openmp" else "."
+    }/runtime/src/kmp.h \
+      --replace-fail '#if defined(__ANDROID__)' '#if defined(__ANDROID__) || defined(__OHOS__)'
+  '';
+
   nativeBuildInputs = [
     cmake
     python3
