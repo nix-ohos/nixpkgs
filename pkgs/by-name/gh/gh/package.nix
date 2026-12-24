@@ -93,9 +93,10 @@ buildGoModule (finalAttrs: {
   ];
   doCheck = true;
   __darwinAllowLocalNetworking = finalAttrs.finalPackage.doCheck;
+  # HarmonyOS refuses hard links, which these tests create.
   checkPhase = ''
     runHook preCheck
-    go test ./...
+    go test ${lib.optionalString stdenv.hostPlatform.isOHOS "-skip '^(TestFlagUserAssets|TestGetOrCreateDeviceID)$' "}./...
     runHook postCheck
   '';
 
