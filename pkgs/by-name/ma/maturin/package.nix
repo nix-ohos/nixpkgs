@@ -36,6 +36,17 @@ rustPlatform.buildRustPackage (finalAttrs: {
     libiconv
   ];
 
+  # HarmonyOS reports its own name as the system name, so a Python running there
+  # gives "HarmonyOS" for platform.system(), while the Rust target is a Linux
+  # one (aarch64-unknown-linux-ohos). Accept that pair on a native build.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace src/python_interpreter/abiflags.rs \
+      --replace-fail \
+        '&& !target.cross_compiling()' \
+        '&& !target.cross_compiling()
+            && !(target.get_python_os() == "linux" && message.system == "harmonyos")'
+  '';
+
   # Requires network access, fails in sandbox.
   doCheck = false;
 
