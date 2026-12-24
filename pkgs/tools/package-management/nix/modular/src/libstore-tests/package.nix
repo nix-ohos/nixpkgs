@@ -58,6 +58,9 @@ mkMesonExecutable (finalAttrs: {
         runCommand "${finalAttrs.pname}-run"
           {
             meta.broken = !stdenv.hostPlatform.emulatorAvailable buildPackages;
+            # The test data assume the default store directory, which is
+            # elsewhere on HarmonyOS.
+            ${if stdenv.hostPlatform.isOHOS then "NIX_STORE_DIR" else null} = "/nix/store";
             nativeBuildInputs = [
               writableTmpDirAsHomeHook
               (lib.getBin openssl)
