@@ -55,7 +55,7 @@ stdenv.mkDerivation (finalAttrs: {
   doCheck = enableStatic;
 
   # bin/yara contain forbidden references to /build/.
-  preFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
+  preFixup = lib.optionalString (stdenv.hostPlatform.isLinux || stdenv.hostPlatform.isOHOS) ''
     patchelf --shrink-rpath --allowed-rpath-prefixes "$NIX_STORE" $out/bin/yara
   '';
 
