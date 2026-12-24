@@ -30,6 +30,13 @@ lib.makeScope newScope (self: {
   # as script interpreters.
   shebangHook = makeSetupHook { name = "ohos-shebang-hook"; } ./hooks/shebang-hook.sh;
 
+  # For native builds of packages that run their own outputs in the install
+  # phase (shell completions, manual pages): HarmonyOS locks the mode of a
+  # file once it has run, which the fixup phase must change.
+  unlockOutputsHook = makeSetupHook {
+    name = "ohos-unlock-outputs-hook";
+  } ./hooks/unlock-outputs-hook.sh;
+
   # The same for scripts that run during native builds: the stdenv's shell
   # preloads it.
   exec = self.callPackage ./exec/package.nix { };
