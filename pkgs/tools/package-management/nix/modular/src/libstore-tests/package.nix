@@ -61,6 +61,15 @@ mkMesonExecutable (finalAttrs: {
             # The test data assume the default store directory, which is
             # elsewhere on HarmonyOS.
             ${if stdenv.hostPlatform.isOHOS then "NIX_STORE_DIR" else null} = "/nix/store";
+            # These check that the store directory is the compiled-in default,
+            # which the line above overrides.
+            ${if stdenv.hostPlatform.isOHOS then "GTEST_FILTER" else null} = "-${
+              lib.concatStringsSep ":" [
+                "nix_api_util_context.nix_store_get_storedir_default"
+                "nix_api_util_context.nix_store_real_path_relocated"
+                "nix_api_util_context.nix_store_real_path_binary_cache"
+              ]
+            }";
             nativeBuildInputs = [
               writableTmpDirAsHomeHook
               (lib.getBin openssl)
