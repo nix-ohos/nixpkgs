@@ -73,6 +73,27 @@ stdenv.mkDerivation (finalAttrs: {
     # Install sample config files to $out/etc even though they will be loaded from /etc.
     substituteInPlace p11-kit/meson.build \
       --replace-fail 'install_dir: prefix / p11_system_config' "install_dir: '$out/etc/pkcs11'"
+  ''
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    # HarmonyOS refuses hard links. Move the temporary file into place with a
+    # rename that, like link(), fails if the name is taken.
+    substituteInPlace trust/save.c \
+      --replace-fail 'link (file->temp, path)' \
+                     'renameat2 (AT_FDCWD, file->temp, AT_FDCWD, path, RENAME_NOREPLACE)'
+    # Without HOME, ~ expands through the passwd entry, which the build user
+    # does not have here.
+    substituteInPlace common/test-path.c \
+      --replace-fail 'assert (strstr (path, "this/is/my/path") != NULL);' \
+                     'assert (path == NULL || strstr (path, "this/is/my/path") != NULL);'
+    # The server tests put their socket under TMPDIR, the build directory,
+    # whose path is long enough here that the socket's exceeds the 108 bytes
+    # of a Unix socket address.
+    substituteInPlace p11-kit/meson.build \
+      --replace-fail "p11_kit_tests += 'test-server'" ""
+    substituteInPlace p11-kit/test-server.sh \
+      --replace-fail 'test_server_access() {' 'test_server_access() {
+    skip "socket path too long in the build directory"
+    return'
   '';
 
   preCheck = ''
