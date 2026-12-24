@@ -174,11 +174,13 @@ let
   # system calls that its seccomp policy answers with SIGSYS, and not writing
   # through a reference to a flexible array member, for which Clang (20 and
   # later, C++23) computes a zero object size that the fortified memcpy of
-  # HarmonyOS's libc then aborts on. Applied only there, so that `nix` is not
-  # rebuilt for other platforms.
+  # HarmonyOS's libc then aborts on, and neither sandboxing nor filtering
+  # system calls by default, for want of namespaces and libseccomp. Applied
+  # only there, so that `nix` is not rebuilt for other platforms.
   ohosPatches = lib.optionals stdenv.hostPlatform.isOHOS [
     ./patches/ohos-2.35.patch
     ./patches/ohos-2.35-libexpr-fortify.patch
+    ./patches/ohos-2.35-sandbox.patch
   ];
 in
 lib.makeExtensible (

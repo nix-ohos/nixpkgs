@@ -1,0 +1,77 @@
+fix(libstore): do not sandbox or filter system calls by default on HarmonyOS
+
+
+diff --git a/src/libstore/include/nix/store/local-settings.hh b/src/libstore/include/nix/store/local-settings.hh
+index f7f29d57c..4fb41e4cc 100644
+--- a/src/libstore/include/nix/store/local-settings.hh
++++ b/src/libstore/include/nix/store/local-settings.hh
+@@ -360,7 +360,9 @@ public:
+ 
+     Setting<SandboxMode> sandboxMode{
+         this,
+-#if defined(__linux__) || defined(__FreeBSD__)
++        /* HarmonyOS does not let applications create namespaces: its seccomp
++           policy kills the process with SIGSYS. */
++#if (defined(__linux__) && !defined(__OHOS__)) || defined(__FreeBSD__)
+         smEnabled
+ #else
+         smDisabled
+@@ -578,7 +580,14 @@ public:
+ #ifdef __linux__
+     Setting<bool> filterSyscalls{
+         this,
++#ifdef __OHOS__
++        /* Nix is built without libseccomp here. HarmonyOS confines
++           applications with a seccomp policy of its own, and they run as an
++           unprivileged user. */
++        false,
++#else
+         true,
++#endif
+         "filter-syscalls",
+         R"(
+           Whether to prevent certain dangerous system calls, such as
+diff --git a/src/libutil/linux/linux-namespaces.cc b/src/libutil/linux/linux-namespaces.cc
+index 5ad9bfc9d..a68a04890 100644
+--- a/src/libutil/linux/linux-namespaces.cc
++++ b/src/libutil/linux/linux-namespaces.cc
+@@ -14,6 +14,12 @@ namespace nix {
+ bool userNamespacesSupported()
+ {
+     static auto res = [&]() -> bool {
++#ifdef __OHOS__
++        /* HarmonyOS kills an application that tries to create a namespace
++           with SIGSYS, rather than failing the system call. */
++        debug("namespaces are not available to applications on HarmonyOS");
++        return false;
++#else
+         if (!pathExists("/proc/self/ns/user")) {
+             debug("'/proc/self/ns/user' does not exist; your kernel was likely built without CONFIG_USER_NS=y");
+             return false;
+@@ -46,6 +52,7 @@ bool userNamespacesSupported()
+         }
+ 
+         return true;
++#endif
+     }();
+     return res;
+ }
+@@ -53,6 +60,10 @@ bool userNamespacesSupported()
+ bool mountAndPidNamespacesSupported()
+ {
+     static auto res = [&]() -> bool {
++#ifdef __OHOS__
++        debug("namespaces are not available to applications on HarmonyOS");
++        return false;
++#else
+         try {
+ 
+             Pid pid = startProcess(
+@@ -83,6 +94,7 @@ bool mountAndPidNamespacesSupported()
+         }
+ 
+         return true;
++#endif
+     }();
+     return res;
+ }
