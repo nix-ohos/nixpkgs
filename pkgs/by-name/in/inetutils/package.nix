@@ -92,19 +92,17 @@ stdenv.mkDerivation (finalAttrs: {
   ]
   # The HarmonyOS libc has no shadow passwords, and the servers could not run
   # in the terminal app's sandbox anyway.
-  ++ lib.optional (stdenv.hostPlatform.isDarwin || stdenv.hostPlatform.isOHOS) "--disable-servers";
+  ++ lib.optional (stdenv.hostPlatform.isDarwin || stdenv.hostPlatform.isOHOS) "--disable-servers"
+  # In the terminal app's sandbox, ifconfig cannot even read an interface:
+  # SIOCGIFHWADDR and SIOCGIFMETRIC fail with EACCES. The libc also lacks
+  # ether_hostton, which it uses.
+  ++ lib.optional stdenv.hostPlatform.isOHOS "--disable-ifconfig";
 
   # Without gettext in libc, gnulib's _() is not a string literal, which
   # -Werror=format-security rejects.
   ${
     if stdenv.hostPlatform.isDarwin || stdenv.hostPlatform.isOHOS then "hardeningDisable" else null
   } = [ "format" ];
-
-  # The HarmonyOS libc has no ether_hostton (an /etc/ethers lookup), which
-  # ifconfig uses only to set a hardware address given as a host name.
-  env = lib.optionalAttrs stdenv.hostPlatform.isOHOS {
-    NIX_CFLAGS_COMPILE = "-Dether_hostton(name,addr)=(-1)";
-  };
 
   doCheck = true;
 
