@@ -24,8 +24,13 @@
 }:
 
 let
+  # The HarmonyOS libc's iconv rejects the //IGNORE that manconv asks for, and
+  # comes without an iconv program for the tests.
   libiconv' =
-    if stdenv.hostPlatform.isDarwin || stdenv.hostPlatform.isFreeBSD then libiconvReal else libiconv;
+    if stdenv.hostPlatform.isDarwin || stdenv.hostPlatform.isFreeBSD || stdenv.hostPlatform.isOHOS then
+      libiconvReal
+    else
+      libiconv;
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "man-db";
