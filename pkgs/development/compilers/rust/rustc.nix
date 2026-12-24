@@ -375,6 +375,18 @@ stdenv.mkDerivation (finalAttrs: {
     substituteInPlace compiler/rustc_codegen_ssa/src/back/link.rs \
       --replace-fail "/usr/bin/strip" "${lib.getExe' llvmShared "llvm-strip"}"
   ''
+  + lib.optionalString isNativeOHOS ''
+    # HarmonyOS sets a signed file's mtime when it is first executed, so
+    # the stage1 rustc looks newer than stage1-std after its first run and
+    # bootstrap deletes all of stage1-std, the host's standard library
+    # included, before building std for the next target. rustdoc and the
+    # codegen backends are compared the same way. The build directory is
+    # fresh, so these cleans are not needed.
+    substituteInPlace src/bootstrap/src/utils/build_stamp.rs \
+      --replace-fail \
+        'if mtime(stamp.path()) < mtime(input) {' \
+        'if false && mtime(stamp.path()) < mtime(input) {'
+  ''
   + lib.optionalString (!(finalAttrs.src.passthru.isReleaseTarball or false)) ''
     mkdir .cargo
     cat > .cargo/config.toml <<\EOF
