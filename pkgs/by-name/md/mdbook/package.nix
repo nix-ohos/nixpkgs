@@ -33,6 +33,11 @@ rustPlatform.buildRustPackage rec {
     stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
   ) ohos.unlockOutputsHook;
 
+  # Several tests run an example with `cargo run`, which copies the example
+  # into place each time when it cannot hard link it, as on HarmonyOS. Run in
+  # parallel, a test can then try to run the copy while another writes it.
+  ${if stdenv.hostPlatform.isOHOS then "dontUseCargoParallelTests" else null} = true;
+
   postInstall = lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
     installShellCompletion --cmd mdbook \
       --bash <($out/bin/mdbook completions bash) \
