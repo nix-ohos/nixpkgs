@@ -42,6 +42,7 @@
   fastCross,
   lndir,
   makeWrapper,
+  ohos,
 }:
 
 let
@@ -308,6 +309,17 @@ stdenv.mkDerivation (finalAttrs: {
       # -Cforce-frame-pointers specified then, if any)
       "--set=rust.frame-pointers"
     ];
+
+  # rustbook depends on iana-time-zone, which uses the HarmonyOS Time Service.
+  # Link against its SDK stub from a build directory to keep the stub out of
+  # the runtime search path (as eza does).
+  ${if isNativeOHOS then "preBuild" else null} = ''
+    sdkLibDir=${ohos.sdk}/sysroot/usr/lib/${stdenv.hostPlatform.parsed.cpu.name}-linux-ohos
+    stubDir="$TMPDIR/ohos-time-service"
+    mkdir -p "$stubDir"
+    cp "$sdkLibDir/libtime_service_ndk.so" "$stubDir/"
+    export NIX_LDFLAGS+=" -L$stubDir"
+  '';
 
   # if we already have a rust compiler for build just compile the target std
   # library and reuse compiler
