@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   buildPythonPackage,
   fetchFromGitHub,
 
@@ -59,6 +60,15 @@ buildPythonPackage (finalAttrs: {
     substituteInPlace tests/packages/purelib-and-platlib/meson.build \
       --replace-fail /usr/local/lib "$out/lib"
   '';
+
+  # mesonpy sets the RPATH of libraries in a wheel with patchelf, which breaks
+  # their HarmonyOS code signature, so they fail to load when the tests import
+  # them. Libraries that Nix builds are signed again in the fixup phase.
+  ${if stdenv.hostPlatform.isOHOS then "disabledTests" else null} = [
+    "test_local_lib"
+    "test_sharedlib_in_package"
+    "test_sharedlib_in_package_legacy"
+  ];
 
   setupHooks = [ ./add-build-flags.sh ];
 
