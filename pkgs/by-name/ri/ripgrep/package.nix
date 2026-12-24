@@ -45,15 +45,18 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   buildFeatures = lib.optional withPCRE2 "pcre2";
 
-  postFixup = lib.optionalString canRunRg ''
-    ${rg} --generate man > rg.1
-    installManPage rg.1
+  # On HarmonyOS, strip invalidates the signature and the files are signed
+  # again only after postFixup, so run rg before the fixup phase.
+  ${if stdenv.hostPlatform.isOHOS then "postInstall" else "postFixup"} =
+    lib.optionalString canRunRg ''
+      ${rg} --generate man > rg.1
+      installManPage rg.1
 
-    installShellCompletion --cmd rg \
-      --bash <(${rg} --generate complete-bash) \
-      --fish <(${rg} --generate complete-fish) \
-      --zsh <(${rg} --generate complete-zsh)
-  '';
+      installShellCompletion --cmd rg \
+        --bash <(${rg} --generate complete-bash) \
+        --fish <(${rg} --generate complete-fish) \
+        --zsh <(${rg} --generate complete-zsh)
+    '';
 
   doInstallCheck = true;
   installCheckPhase = lib.optionalString canRunRg (
