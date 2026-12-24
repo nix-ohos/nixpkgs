@@ -167,6 +167,15 @@ stdenv.mkDerivation (finalAttrs: {
       --replace-fail '"re-enabling cancellation");' '"re-enabling cancellation");
     #endif'
   ''
+  # HarmonyOS refuses hard links, and git-gui's Makefile ignores
+  # NO_INSTALL_HARDLINKS. Copy, so that git-citool stays a file of its own as
+  # with a hard link.
+  + lib.optionalString stdenv.buildPlatform.isOHOS ''
+    substituteInPlace git-gui/Makefile \
+      --replace-fail 'INSTALL_L1 = && ln # space is required here' \
+                     'INSTALL_L1 = && cp # space is required here' \
+      --replace-fail '&& ln "$$src" "$$dst"' '&& cp "$$src" "$$dst"'
+  ''
   + lib.optionalString withSsh ''
     for x in connect.c git-gui/lib/remote_add.tcl ; do
       substituteInPlace "$x" \
