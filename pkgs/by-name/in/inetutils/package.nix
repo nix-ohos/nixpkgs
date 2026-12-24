@@ -83,16 +83,28 @@ stdenv.mkDerivation (finalAttrs: {
   configureFlags = [
     "--with-ncurses-include-dir=${ncurses.dev}/include"
   ]
-  ++ lib.optionals stdenv.hostPlatform.isMusl [
-    # Musl doesn't define rcmd
+  ++ lib.optionals (stdenv.hostPlatform.isMusl || stdenv.hostPlatform.isOHOS) [
+    # Musl and the HarmonyOS libc don't define rcmd
     "--disable-rcp"
     "--disable-rsh"
     "--disable-rlogin"
     "--disable-rexec"
   ]
-  ++ lib.optional stdenv.hostPlatform.isDarwin "--disable-servers";
+  # The HarmonyOS libc has no shadow passwords, and the servers could not run
+  # in the terminal app's sandbox anyway.
+  ++ lib.optional (stdenv.hostPlatform.isDarwin || stdenv.hostPlatform.isOHOS) "--disable-servers";
 
-  ${if stdenv.hostPlatform.isDarwin then "hardeningDisable" else null} = [ "format" ];
+  # Without gettext in libc, gnulib's _() is not a string literal, which
+  # -Werror=format-security rejects.
+  ${
+    if stdenv.hostPlatform.isDarwin || stdenv.hostPlatform.isOHOS then "hardeningDisable" else null
+  } = [ "format" ];
+
+  # The HarmonyOS libc has no ether_hostton (an /etc/ethers lookup), which
+  # ifconfig uses only to set a hardware address given as a host name.
+  env = lib.optionalAttrs stdenv.hostPlatform.isOHOS {
+    NIX_CFLAGS_COMPILE = "-Dether_hostton(name,addr)=(-1)";
+  };
 
   doCheck = true;
 
