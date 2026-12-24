@@ -647,6 +647,10 @@ stdenv.mkDerivation (
         !stdenv.hostPlatform.isx86_32 # TODO: why
       )
       && (!stdenv.hostPlatform.isMusl)
+      # HarmonyOS's libc is derived from musl, and on a device the suite needs
+      # more process launches than one boot allows; the HarmonyOS stdenv builds
+      # its own LLVM without it as well.
+      && (!stdenv.hostPlatform.isOHOS)
       && !(stdenv.hostPlatform.isPower64 && stdenv.hostPlatform.isBigEndian)
       && (stdenv.hostPlatform == stdenv.buildPlatform);
 
