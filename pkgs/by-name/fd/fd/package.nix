@@ -42,7 +42,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     # Fails if the filesystem performs UTF-8 validation (such as ZFS with utf8only=on)
     "--skip=test_exec_invalid_utf8"
     "--skip=test_invalid_utf8"
-  ];
+  ]
+  # Assumes that the user is not root, but HarmonyOS apps have
+  # CAP_DAC_OVERRIDE, so any execute bit makes a file executable for them.
+  ++ lib.optional stdenv.hostPlatform.isOHOS "--skip=test_type_executable";
 
   postInstall = ''
     installManPage doc/fd.1
