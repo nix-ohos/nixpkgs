@@ -6,6 +6,7 @@
   nix,
   rustPlatform,
   installShellFiles,
+  ohos,
 }:
 let
   version = "0.5.4";
@@ -25,7 +26,12 @@ rustPlatform.buildRustPackage rec {
 
   cargoHash = "sha256-OmlcPZuQ1RbyFrF5tuztucgtCA544UHJxEaXh/mfSHQ=";
 
-  nativeBuildInputs = [ installShellFiles ];
+  nativeBuildInputs = [
+    installShellFiles
+  ]
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   postInstall = lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
     installShellCompletion --cmd mdbook \

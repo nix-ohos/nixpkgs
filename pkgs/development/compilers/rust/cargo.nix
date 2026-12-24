@@ -13,6 +13,7 @@
   libgit2,
   sqlite,
   installShellFiles,
+  ohos,
   makeWrapper,
   rustPlatform,
   rustc,
@@ -49,7 +50,10 @@ rustPlatform.buildRustPackage.override
       makeWrapper
       (lib.getDev pkgsHostHost.curl)
       zlib
-    ];
+    ]
+    ++ lib.optional (
+      stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+    ) ohos.unlockOutputsHook;
     buildInputs = [
       file
       curl

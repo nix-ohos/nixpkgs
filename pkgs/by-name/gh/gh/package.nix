@@ -3,6 +3,7 @@
   fetchFromGitHub,
   buildGoModule,
   installShellFiles,
+  ohos,
   stdenv,
   versionCheckHook,
   makeWrapper,
@@ -35,7 +36,10 @@ buildGoModule (finalAttrs: {
   nativeBuildInputs = [
     installShellFiles
     makeWrapper
-  ];
+  ]
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   # N.B.: using make (via the generic buildPhase) is intentional.
   buildPhase = null;

@@ -6,6 +6,7 @@
   # build-system
   flit-core,
   installShellFiles,
+  ohos,
   stdenv,
   buildPackages,
   python,
@@ -60,7 +61,10 @@ let
       # docs
       sphinx
       sphinx-issues
-    ];
+    ]
+    ++ lib.optional (
+      stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+    ) ohos.unlockOutputsHook;
 
     outputs = [
       "out"

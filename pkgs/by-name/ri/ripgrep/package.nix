@@ -5,6 +5,7 @@
   fetchFromGitHub,
   rustPlatform,
   installShellFiles,
+  ohos,
   pkg-config,
   withPCRE2 ? true,
   pcre2,
@@ -35,7 +36,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     installShellFiles
     writableTmpDirAsHomeHook # required for wine when cross-compiling to Windows
   ]
-  ++ lib.optional withPCRE2 pkg-config;
+  ++ lib.optional withPCRE2 pkg-config
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
   buildInputs =
     lib.optional withPCRE2 pcre2 ++ lib.optional stdenv.hostPlatform.isStatic rust-jemalloc-sys;
 
