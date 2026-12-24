@@ -234,6 +234,15 @@ lib.extendMkDerivation {
               "`-trimpath` is added by default to GOFLAGS by buildGoModule when allowGoReference isn't set to true"
               (lib.optional (!finalAttrs.allowGoReference) "-trimpath")
         );
+
+        # A native build on HarmonyOS links a program that uses cgo only
+        # through the standard library with Go's own linker, which writes no
+        # RUNPATH. The C compiler always adds -lunwind, which cgo then records
+        # as a library to load, so without --as-needed such programs need a
+        # libunwind.so.1 that they cannot find.
+        ${if stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS then "CGO_LDFLAGS" else null} =
+          toString
+            ([ "-Wl,--as-needed" ] ++ lib.toList (args.env.CGO_LDFLAGS or [ ]));
       };
 
       inherit enableParallelBuilding;
