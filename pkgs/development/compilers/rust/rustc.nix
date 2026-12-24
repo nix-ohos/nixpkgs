@@ -100,6 +100,11 @@ stdenv.mkDerivation (finalAttrs: {
         optional
           (stdenv.hostPlatform.isLinux && !withBundledLLVM && !stdenv.targetPlatform.isFreeBSD && useLLVM)
           "--push-state --as-needed -L${llvmPackages.libcxx}/lib -lc++ -lc++abi -lLLVM-${lib.versions.major llvmPackages.llvm.version} --pop-state"
+      # rustc_llvm only asks for -lc++; libc++abi is a separate library here.
+      # Use the stdenv's libc++, which LLVM is built against on native OHOS.
+      ++ optional (
+        isNativeOHOS && !withBundledLLVM
+      ) "--push-state --as-needed -L${stdenv.cc.libcxx}/lib -lc++ -lc++abi --pop-state"
       ++ optional (stdenv.hostPlatform.isDarwin && !withBundledLLVM) "-lc++ -lc++abi"
       ++ optional stdenv.hostPlatform.isDarwin "-rpath ${llvmSharedForHost.lib}/lib"
     );
