@@ -50,7 +50,9 @@
   withSsh ? false,
   sysctl,
   deterministic-host-uname, # trick Makefile into targeting the host platform when cross-compiling
-  doInstallCheck ? !stdenv.hostPlatform.isDarwin, # extremely slow on darwin
+  # Extremely slow on Darwin. On HarmonyOS the suite starts about 500,000
+  # processes, more than a boot of a HarmonyOS PC allows.
+  doInstallCheck ? !stdenv.hostPlatform.isDarwin && !stdenv.hostPlatform.isOHOS,
   tests,
   testers,
   rustSupport ? lib.meta.availableOn stdenv.hostPlatform rustc,
