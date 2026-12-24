@@ -164,6 +164,12 @@ stdenv.mkDerivation (finalAttrs: {
     ''
     + lib.optionalString (stdenv.hostPlatform.isLinux && withPcsc) ''
       sed -i 's,"libpcsclite\.so[^"]*","${lib.getLib pcsclite}/lib/libpcsclite.so",g' scd/scdaemon.c
+    ''
+    # The HarmonyOS libc's tmpfile() always uses /tmp, which applications
+    # cannot write to. Only this test calls gnupg_tmpfile().
+    + lib.optionalString stdenv.hostPlatform.isOHOS ''
+      substituteInPlace common/t-sysutils.c \
+        --replace-fail '  test_gnupg_tmpfile ();' ""
     '';
 
   env.NIX_CFLAGS_COMPILE = lib.optionalString stdenv.hostPlatform.isDarwin "-Wno-implicit-function-declaration";
