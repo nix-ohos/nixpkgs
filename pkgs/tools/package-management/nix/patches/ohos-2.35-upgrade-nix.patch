@@ -1,5 +1,5 @@
 diff --git a/src/nix/upgrade-nix.cc b/src/nix/upgrade-nix.cc
-index 3136f4d5f..67f4a527d 100644
+index 3136f4d5f..9c4572b89 100644
 --- a/src/nix/upgrade-nix.cc
 +++ b/src/nix/upgrade-nix.cc
 @@ -33,7 +33,12 @@ struct UpgradeSettings : Config
@@ -15,3 +15,14 @@ index 3136f4d5f..67f4a527d 100644
          "upgrade-nix-store-path-url",
          R"(
            Used by `nix upgrade-nix`, the URL of the file that contains the
+@@ -186,7 +191,9 @@ struct CmdUpgradeNix : MixDryRun, StoreCommand
+         if (!store->isValidPath(userEnv))
+             throw Error("directory %s is not in the Nix store", PathFmt(profileDir));
+ 
+-        return profileDir;
++        /* Install into the profile itself, not into a link to it such as
++           ~/.nix-profile, which nix-env would replace by a profile of its own. */
++        return resolved;
+     }
+ 
+     /* Return the store path of the latest stable Nix. */

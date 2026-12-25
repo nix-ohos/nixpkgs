@@ -179,7 +179,8 @@ let
   # garbage although some /proc entries cannot be read, not deduplicating store
   # files, since hard links are not allowed, opening Git repositories in the
   # home directory, whose files appear to belong to another user, looking up
-  # the latest Nix for `nix upgrade-nix` in the releases of our branch, and
+  # the latest Nix for `nix upgrade-nix` in the releases of our branch and
+  # upgrading the profile itself rather than the link to it in PATH, and
   # running the functional tests there. Applied only there, so that `nix` is not
   # rebuilt for other platforms.
   ohosPatches = lib.optionals stdenv.hostPlatform.isOHOS [
