@@ -247,6 +247,13 @@ stdenv.mkDerivation (finalAttrs: {
   ]
   ++ lib.optionals stdenv.hostPlatform.isFreeBSD [
     "-Dxattr=false"
+  ]
+  # Meson sees HarmonyOS as linux and so looks for libmount and libselinux,
+  # which are not available there. Without libmount, GIO reads the mount
+  # table with getmntent.
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    "-Dlibmount=disabled"
+    "-Dselinux=disabled"
   ];
 
   env = {
