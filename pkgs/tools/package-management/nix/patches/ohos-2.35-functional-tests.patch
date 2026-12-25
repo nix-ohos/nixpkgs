@@ -1,0 +1,126 @@
+diff --git a/tests/functional/bash-profile.sh b/tests/functional/bash-profile.sh
+index 04b969413..ebc651707 100755
+--- a/tests/functional/bash-profile.sh
++++ b/tests/functional/bash-profile.sh
+@@ -4,6 +4,6 @@ source common.sh
+ 
+ sed -e "s|@localstatedir@|$TEST_ROOT/profile-var|g" -e "s|@coreutils@|$coreutils|g" < ../../scripts/nix-profile.sh.in > "$TEST_ROOT"/nix-profile.sh
+ 
+-user=$(whoami)
++user=$(whoami 2> /dev/null || id -u)
+ USER=$user $SHELL -e -c ". $TEST_ROOT/nix-profile.sh; set"
+ USER=$user $SHELL -e -c ". $TEST_ROOT/nix-profile.sh" # test idempotency
+diff --git a/tests/functional/common/init.sh b/tests/functional/common/init.sh
+index 5aa71c0b6..65eb76d00 100755
+--- a/tests/functional/common/init.sh
++++ b/tests/functional/common/init.sh
+@@ -53,7 +53,7 @@ substituters =
+ flake-registry = $TEST_ROOT/registry.json
+ show-trace = true
+ include nix.conf.extra
+-trusted-users = $(whoami)
++trusted-users = $(whoami 2> /dev/null || id -u)
+ EOF
+ 
+ cat > "$NIX_CONF_DIR"/nix.conf.extra <<EOF
+diff --git a/tests/functional/derivation-advanced-attributes.sh b/tests/functional/derivation-advanced-attributes.sh
+index f65946f35..93e2f190b 100755
+--- a/tests/functional/derivation-advanced-attributes.sh
++++ b/tests/functional/derivation-advanced-attributes.sh
+@@ -21,7 +21,8 @@ else
+ fi
+ 
+ for nixFile in derivation/*.nix; do
+-    drvPath=$(env -u NIX_STORE nix-instantiate --store "$store" --pure-eval "${flags[@]}" --expr "$(< "$nixFile")")
++    # The expected derivations use the default store directory.
++    drvPath=$(env -u NIX_STORE NIX_STORE_DIR=/nix/store nix-instantiate --store "$store" --pure-eval "${flags[@]}" --expr "$(< "$nixFile")")
+     testName=$(basename "$nixFile" .nix)
+     got="${store}${drvPath}"
+     expected="derivation/${drvDir}/${testName}.drv"
+diff --git a/tests/functional/dyn-drv/recursive-mod-json.sh b/tests/functional/dyn-drv/recursive-mod-json.sh
+index ce544d36d..5e089a8dd 100644
+--- a/tests/functional/dyn-drv/recursive-mod-json.sh
++++ b/tests/functional/dyn-drv/recursive-mod-json.sh
+@@ -2,7 +2,7 @@
+ source common.sh
+ 
+ # FIXME
+-if [[ $(uname) != Linux ]]; then skipTest "Not running Linux"; fi
++if [[ $(uname) != Linux && $system != *-ohos ]]; then skipTest "Not running Linux"; fi
+ 
+ export NIX_TESTS_CA_BY_DEFAULT=1
+ 
+diff --git a/tests/functional/gc-runtime.sh b/tests/functional/gc-runtime.sh
+index ac788406d..fcaa30c66 100755
+--- a/tests/functional/gc-runtime.sh
++++ b/tests/functional/gc-runtime.sh
+@@ -3,7 +3,7 @@
+ source common.sh
+ 
+ case $system in
+-    *linux*)
++    *linux* | *-ohos)
+         ;;
+     *)
+         skipTest "Not running Linux";
+diff --git a/tests/functional/lang.sh b/tests/functional/lang.sh
+index 71067035d..88c445d29 100755
+--- a/tests/functional/lang.sh
++++ b/tests/functional/lang.sh
+@@ -97,6 +97,12 @@ done
+ for i in lang/eval-fail-*.nix; do
+     echo "evaluating $i (should fail)";
+     i=$(basename "$i" .nix)
++    # The main thread's stack on HarmonyOS has a fixed size of 8 MiB, which is
++    # too small to reach the default max-call-depth.
++    if [[ $system == *-ohos && $i == *-stack-overflow ]]; then
++        echo "skipping $i on HarmonyOS"
++        continue
++    fi
+     flags="$(
+         if [[ -e "lang/$i.flags" ]]; then
+             sed -e 's/#.*//' < "lang/$i.flags"
+diff --git a/tests/functional/meson.build b/tests/functional/meson.build
+index 8fdaf4ffe..daa0fedee 100644
+--- a/tests/functional/meson.build
++++ b/tests/functional/meson.build
+@@ -26,6 +26,15 @@ nix_bin_dir = fs.parent(nix.full_path())
+ 
+ subdir('nix-meson-build-support/default-system-cpu')
+ 
++# HarmonyOS reports itself as Linux to Meson, but is its own platform; as in
++# src/libstore/meson.build.
++nix_system_os = host_machine.system()
++if add_languages('cpp', native : false, required : false)
++  if meson.get_compiler('cpp').get_define('__OHOS__') == '1'
++    nix_system_os = 'ohos'
++  endif
++endif
++
+ test_confdata = {
+   'bindir' : nix_bin_dir,
+   'coreutils' : fs.parent(coreutils.full_path()),
+@@ -33,7 +42,7 @@ test_confdata = {
+   'bash' : bash.full_path(),
+   'sandbox_shell' : busybox.found() ? busybox.full_path() : '',
+   'PACKAGE_VERSION' : meson.project_version(),
+-  'system' : nix_system_cpu + '-' + host_machine.system(),
++  'system' : nix_system_cpu + '-' + nix_system_os,
+ }
+ 
+ # Just configures `common/vars-and-functions.sh.in`.
+diff --git a/tests/functional/optimise-store.sh b/tests/functional/optimise-store.sh
+index a2b2d95ae..d3a8df346 100755
+--- a/tests/functional/optimise-store.sh
++++ b/tests/functional/optimise-store.sh
+@@ -2,6 +2,10 @@
+ 
+ source common.sh
+ 
++if [[ $system == *-ohos ]]; then
++    skipTest "HarmonyOS does not allow hard links"
++fi
++
+ # shellcheck disable=SC2016
+ outPath1=$(echo 'with import '"${config_nix}"'; mkDerivation { name = "foo1"; builder = builtins.toFile "builder" "mkdir $out; echo hello > $out/foo"; }' | nix-build - --no-out-link --auto-optimise-store)
+ # shellcheck disable=SC2016

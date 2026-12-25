@@ -175,12 +175,16 @@ let
   # through a reference to a flexible array member, for which Clang (20 and
   # later, C++23) computes a zero object size that the fortified memcpy of
   # HarmonyOS's libc then aborts on, and neither sandboxing nor filtering
-  # system calls by default, for want of namespaces and libseccomp. Applied
-  # only there, so that `nix` is not rebuilt for other platforms.
+  # system calls by default, for want of namespaces and libseccomp, collecting
+  # garbage although some /proc entries cannot be read, not deduplicating store
+  # files, since hard links are not allowed, and running the functional tests
+  # there. Applied only there, so that `nix` is not rebuilt for other platforms.
   ohosPatches = lib.optionals stdenv.hostPlatform.isOHOS [
     ./patches/ohos-2.35.patch
     ./patches/ohos-2.35-libexpr-fortify.patch
     ./patches/ohos-2.35-sandbox.patch
+    ./patches/ohos-2.35-gc-optimise.patch
+    ./patches/ohos-2.35-functional-tests.patch
   ];
 in
 lib.makeExtensible (
