@@ -30,6 +30,11 @@ stdenv.mkDerivation (
 
     luaversion = lib.versions.majorMinor finalAttrs.version;
 
+    # The fortified string functions of the HarmonyOS libc check reads against
+    # the size of the enclosing struct member. Before 5.3, Lua keeps string
+    # data right after the string header, so strchr on a Lua string aborts.
+    noFortify = stdenv.hostPlatform.isOHOS && lib.versionOlder version "5.3";
+
     plat =
       if (stdenv.hostPlatform.isLinux && self.luaversion == "5.4") then
         "linux-readline"
@@ -106,6 +111,8 @@ stdenv.mkDerivation (
       inherit luaversion;
       pkgversion = version;
     };
+
+    ${if noFortify then "hardeningDisable" else null} = [ "fortify" ];
 
     # see configurePhase for additional flags (with space)
     makeFlags = [

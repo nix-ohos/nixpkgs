@@ -105,6 +105,10 @@ stdenv.mkDerivation (finalAttrs: {
   ++ lib.optional stdenv.hostPlatform.isStatic "BUILDMODE=static";
   enableParallelBuilding = true;
   env.NIX_CFLAGS_COMPILE = toString XCFLAGS;
+  # The fortified string functions of the HarmonyOS libc check reads against
+  # the size of the enclosing struct member. LuaJIT keeps string data right
+  # after the string header, so strchr on a Lua string aborts.
+  ${if stdenv.hostPlatform.isOHOS then "hardeningDisable" else null} = [ "fortify" ];
 
   # The LuaJIT build produces `src/luajit.exe` on Windows targets, but the
   # upstream install rule expects `src/luajit`. Provide a compatibility copy.
