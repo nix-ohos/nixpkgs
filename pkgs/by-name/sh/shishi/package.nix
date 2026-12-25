@@ -101,6 +101,6 @@ stdenv.mkDerivation (finalAttrs: {
     description = "Implementation of the Kerberos 5 network security system";
     license = lib.licenses.gpl3Plus;
     maintainers = [ ];
-    platforms = lib.platforms.linux;
+    platforms = lib.platforms.linux ++ lib.platforms.ohos;
   };
 })
