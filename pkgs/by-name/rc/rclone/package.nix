@@ -7,7 +7,8 @@
   installShellFiles,
   versionCheckHook,
   makeWrapper,
-  enableCmount ? true,
+  # HarmonyOS does not let apps use FUSE.
+  enableCmount ? !stdenv.hostPlatform.isOHOS,
   fuse3,
   macfuse-stubs,
   librclone,
