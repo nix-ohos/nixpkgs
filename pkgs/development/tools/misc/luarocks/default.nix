@@ -39,9 +39,17 @@ stdenv.mkDerivation (finalAttrs: {
     ./darwin-3.7.0.patch
   ];
 
-  postPatch = lib.optionalString stdenv.targetPlatform.isDarwin ''
-    substituteInPlace src/luarocks/core/cfg.lua --subst-var-by 'darwinMinVersion' '${stdenv.targetPlatform.darwinMinVersion}'
-  '';
+  postPatch =
+    lib.optionalString stdenv.targetPlatform.isDarwin ''
+      substituteInPlace src/luarocks/core/cfg.lua --subst-var-by 'darwinMinVersion' '${stdenv.targetPlatform.darwinMinVersion}'
+    ''
+    # Without luafilesystem, luarocks locks a tree by hard-linking a lock file,
+    # and HarmonyOS does not allow hard links. Use a symbolic link, as
+    # luafilesystem's lock_dir does.
+    + lib.optionalString stdenv.hostPlatform.isOHOS ''
+      substituteInPlace src/luarocks/fs/unix/tools.lua \
+        --replace-fail 'fs.execute(vars.LN .. force_flag,' 'fs.execute(vars.LN .. " -s" .. force_flag,'
+    '';
 
   # Manually written ./configure does not support --build= or --host=:
   #   Error: Unknown flag: --build=x86_64-unknown-linux-gnu
