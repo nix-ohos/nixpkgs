@@ -1,0 +1,13 @@
+rediff reads the discard_offset field of each hunk but never sets it, so the
+result depends on what malloc returns. Found with tests/addhunk2 on HarmonyOS.
+
+--- a/src/rediff.c
++++ b/src/rediff.c
+@@ -842,6 +842,7 @@
+ 		newhunk->filepos = pos;
+ 		newhunk->line_in_diff = linenum;
+ 		newhunk->num_lines = 0;
++		newhunk->discard_offset = 0;
+ 
+ 		if (!strncmp (line, "--- ", 4)) {
+ 			struct file_info *info = xmalloc (sizeof *info);

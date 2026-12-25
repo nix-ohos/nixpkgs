@@ -1,4 +1,10 @@
-{ callPackage, python3, ... }@args:
+{
+  lib,
+  stdenv,
+  callPackage,
+  python3,
+  ...
+}@args:
 
 callPackage ./generic.nix (
   args
@@ -10,6 +16,9 @@ callPackage ./generic.nix (
     patches = [
       ./Make-grepdiff1-test-case-pcre-aware.patch
       ./getenv-signature.patch
-    ];
+    ]
+    # rediff reads a field that it never sets, which happens to be zero with
+    # the malloc of glibc but not with that of HarmonyOS (tests/addhunk2).
+    ++ lib.optional stdenv.hostPlatform.isOHOS ./rediff-discard-offset.patch;
   }
 )
