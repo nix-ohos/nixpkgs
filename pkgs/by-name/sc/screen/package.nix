@@ -24,6 +24,12 @@ stdenv.mkDerivation (finalAttrs: {
     "--enable-pam"
   ];
 
+  # screen polls all possible descriptors at startup, 1024 at a time, and
+  # HarmonyOS fails poll with ENOMEM for more than 449.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace misc.c --replace-fail 1024 256
+  '';
+
   # We need _GNU_SOURCE so that mallocmock_reset() is defined: https://savannah.gnu.org/bugs/?66416
   env.NIX_CFLAGS_COMPILE = "-D_GNU_SOURCE=1";
 
