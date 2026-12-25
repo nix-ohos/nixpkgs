@@ -46,7 +46,11 @@ stdenv.mkDerivation (finalAttrs: {
 
   configureFlags =
     lib.optional (stdenv.hostPlatform != stdenv.buildPlatform) "--enable-malloc0returnsnull"
-    ++ lib.optional (stdenv.targetPlatform.useLLVM or false) "ac_cv_path_RAWCPP=cpp";
+    ++ lib.optional (stdenv.targetPlatform.useLLVM or false) (
+      # The HarmonyOS compiler wrapper always passes -lunwind, which cpp takes
+      # as its input instead of standard input, so name standard input.
+      if stdenv.hostPlatform.isOHOS then "ac_cv_path_RAWCPP=cpp -" else "ac_cv_path_RAWCPP=cpp"
+    );
 
   env = lib.optionalAttrs stdenv.hostPlatform.isDarwin { CPP = "clang -E -"; };
 
