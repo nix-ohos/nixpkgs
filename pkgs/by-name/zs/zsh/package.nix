@@ -76,6 +76,17 @@ stdenv.mkDerivation (finalAttrs: {
     "zsh_cv_sys_dynamic_strip_lib=yes"
   ];
 
+  # HarmonyOS's dynamic linker does not let a library loaded by dlopen use the
+  # symbols of another one loaded with RTLD_GLOBAL, which modules that use
+  # other modules rely on. Link the modules they use into the shell, as
+  # INSTALL suggests for such systems.
+  ${if stdenv.hostPlatform.isOHOS then "postConfigure" else null} = ''
+    sed -i -E 's,^(name=zsh/(zle|complete|net/tcp) .*)link=dynamic auto=yes,\1link=static auto=no,' config.modules
+    for m in zle complete net/tcp; do
+      grep -q "^name=zsh/$m .*link=static" config.modules
+    done
+  '';
+
   # the zsh/zpty module is not available on hydra
   # so skip groups Y Z
   checkFlags = map (T: "TESTNUM=${T}") (lib.stringToCharacters "ABCDEVW");
@@ -88,48 +99,48 @@ stdenv.mkDerivation (finalAttrs: {
       zshToRun = if stdenv.hostPlatform.isOHOS then "Src/zsh" else "$out/bin/zsh";
     in
     ''
-        make install.info install.html
-        mkdir -p $out/etc/
-        cat > $out/etc/zshenv <<EOF
-    if test -e /etc/NIXOS; then
-      if test -r /etc/zshenv; then
-        . /etc/zshenv
-      else
-        emulate bash
-        alias shopt=false
-        if [ -z "\$__NIXOS_SET_ENVIRONMENT_DONE" ]; then
-          . /etc/set-environment
+          make install.info install.html
+          mkdir -p $out/etc/
+          cat > $out/etc/zshenv <<EOF
+      if test -e /etc/NIXOS; then
+        if test -r /etc/zshenv; then
+          . /etc/zshenv
+        else
+          emulate bash
+          alias shopt=false
+          if [ -z "\$__NIXOS_SET_ENVIRONMENT_DONE" ]; then
+            . /etc/set-environment
+          fi
+          unalias shopt
+          emulate zsh
         fi
-        unalias shopt
-        emulate zsh
+        if test -r /etc/zshenv.local; then
+          . /etc/zshenv.local
+        fi
+      else
+        # on non-nixos we just source the global /etc/zshenv as if we did
+        # not use the configure flag
+        if test -r /etc/zshenv; then
+          . /etc/zshenv
+        fi
       fi
-      if test -r /etc/zshenv.local; then
-        . /etc/zshenv.local
-      fi
-    else
-      # on non-nixos we just source the global /etc/zshenv as if we did
-      # not use the configure flag
-      if test -r /etc/zshenv; then
-        . /etc/zshenv
-      fi
-    fi
-    EOF
-        ${
-          if stdenv.hostPlatform == stdenv.buildPlatform then
-            ''
-              ${zshToRun} -c "zcompile $out/etc/zshenv"
-            ''
-          else
-            ''
-              ${lib.getBin buildPackages.zsh}/bin/zsh -c "zcompile $out/etc/zshenv"
-            ''
-        }
-        mv $out/etc/zshenv $out/etc/zshenv_zwc_is_used
+      EOF
+          ${
+            if stdenv.hostPlatform == stdenv.buildPlatform then
+              ''
+                ${zshToRun} -c "zcompile $out/etc/zshenv"
+              ''
+            else
+              ''
+                ${lib.getBin buildPackages.zsh}/bin/zsh -c "zcompile $out/etc/zshenv"
+              ''
+          }
+          mv $out/etc/zshenv $out/etc/zshenv_zwc_is_used
 
-        rm $out/bin/zsh-${finalAttrs.version}
-        mkdir -p $out/share/doc/
-        mv $out/share/zsh/htmldoc $out/share/doc/zsh-${finalAttrs.version}
-  '';
+          rm $out/bin/zsh-${finalAttrs.version}
+          mkdir -p $out/share/doc/
+          mv $out/share/zsh/htmldoc $out/share/doc/zsh-${finalAttrs.version}
+    '';
   # XXX: patch zsh to take zwc if newer _or equal_
 
   postFixup = ''
