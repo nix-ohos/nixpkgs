@@ -24,7 +24,8 @@
   xclip ? null,
   xdotool ? null,
   dmenu ? null,
-  x11Support ? !stdenv.hostPlatform.isDarwin,
+  # HarmonyOS has no X server, so xclip, xdotool and dmenu cannot work there.
+  x11Support ? !stdenv.hostPlatform.isDarwin && !stdenv.hostPlatform.isOHOS,
   dmenuSupport ? (x11Support || waylandSupport),
   waylandSupport ? false,
   wl-clipboard ? null,
