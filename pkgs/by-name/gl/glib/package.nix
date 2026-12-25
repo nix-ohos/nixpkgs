@@ -224,6 +224,11 @@ stdenv.mkDerivation (finalAttrs: {
     libiconv
   ];
 
+  # The gettext setup hook adds -lintl to every link on HarmonyOS, which
+  # breaks the relocatable link that embeds test resources: lld does not
+  # look for shared libraries there. Meson links libintl where it is needed.
+  ${if stdenv.hostPlatform.isOHOS then "dontAddExtraLibs" else null} = true;
+
   nativeCheckInputs = [
     tzdata
     desktop-file-utils'
