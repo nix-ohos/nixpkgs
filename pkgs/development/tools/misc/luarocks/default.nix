@@ -147,7 +147,7 @@ stdenv.mkDerivation (finalAttrs: {
       teto
     ];
     mainProgram = "luarocks";
-    platforms = lib.platforms.linux ++ lib.platforms.darwin;
+    platforms = lib.platforms.linux ++ lib.platforms.darwin ++ lib.platforms.ohos;
     downloadPage = "http://luarocks.org/releases/";
   };
 })

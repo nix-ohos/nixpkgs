@@ -35,7 +35,7 @@ stdenv.mkDerivation (finalAttrs: {
     homepage = "https://github.com/neovim/unibilium";
     description = "Very basic terminfo library";
     license = lib.licenses.lgpl3Plus;
-    platforms = lib.platforms.linux ++ lib.platforms.darwin;
+    platforms = lib.platforms.linux ++ lib.platforms.darwin ++ lib.platforms.ohos;
     maintainers = with lib.maintainers; [ pSub ];
   };
 })

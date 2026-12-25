@@ -170,7 +170,8 @@ stdenv.mkDerivation (finalAttrs: {
       license = lib.licenses.mit;
       # MSYS2 ships LuaJIT for mingw-w64, and nixpkgs consumers (like phosphor)
       # need it in Windows cross builds.
-      platforms = lib.platforms.linux ++ lib.platforms.darwin ++ lib.platforms.windows;
+      platforms =
+        lib.platforms.linux ++ lib.platforms.darwin ++ lib.platforms.windows ++ lib.platforms.ohos;
       badPlatforms = [
         "loongarch64-linux" # See https://github.com/LuaJIT/LuaJIT/issues/1278
         "riscv64-linux" # See https://github.com/LuaJIT/LuaJIT/issues/628
