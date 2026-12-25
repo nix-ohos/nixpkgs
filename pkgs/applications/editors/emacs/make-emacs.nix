@@ -63,7 +63,10 @@
   zlib,
 
   # Boolean flags
-  withNativeCompilation ? stdenv.buildPlatform.canExecute stdenv.hostPlatform,
+  # Native compilation uses GCC through libgccjit, and GCC does not target
+  # HarmonyOS.
+  withNativeCompilation ?
+    stdenv.buildPlatform.canExecute stdenv.hostPlatform && !stdenv.hostPlatform.isOHOS,
   noGui ? false,
   srcRepo ? true,
   withAcl ? false,
