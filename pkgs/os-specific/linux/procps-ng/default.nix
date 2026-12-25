@@ -14,8 +14,9 @@
   # procps is mostly Linux-only. Most commands require a running Linux
   # system (or very similar like that found in Cygwin). The one
   # exception is ‘watch’ which is portable enough to run on pretty much
-  # any UNIX-compatible system.
-  watchOnly ? !(stdenv.hostPlatform.isLinux || stdenv.hostPlatform.isCygwin),
+  # any UNIX-compatible system. HarmonyOS runs a Linux kernel.
+  watchOnly ?
+    !(stdenv.hostPlatform.isLinux || stdenv.hostPlatform.isCygwin || stdenv.hostPlatform.isOHOS),
 
   binlore,
   procps,
@@ -59,7 +60,7 @@ stdenv.mkDerivation (finalAttrs: {
   ]
   ++ lib.optionals withSystemd [ "--with-systemd" ]
   ++ lib.optionals (!stdenv.hostPlatform.isLinux) [ "--disable-pidwait" ] # Requires (Linux-only) `pidfd_open`
-  ++ lib.optionals stdenv.hostPlatform.isMusl [ "--disable-w" ]
+  ++ lib.optionals (stdenv.hostPlatform.isMusl || stdenv.hostPlatform.isOHOS) [ "--disable-w" ]
   ++ lib.optionals (stdenv.hostPlatform != stdenv.buildPlatform) [
     "ac_cv_func_malloc_0_nonnull=yes"
     "ac_cv_func_realloc_0_nonnull=yes"

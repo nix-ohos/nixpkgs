@@ -7221,7 +7221,7 @@ with pkgs;
   procps =
     # some platforms refer back to this from unixtools, so this is needed to
     # break the cycle
-    if stdenv.hostPlatform.isLinux || stdenv.hostPlatform.isCygwin then
+    if stdenv.hostPlatform.isLinux || stdenv.hostPlatform.isCygwin || stdenv.hostPlatform.isOHOS then
       callPackage ../os-specific/linux/procps-ng { }
     else
       unixtools.procps;
