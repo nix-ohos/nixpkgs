@@ -41,6 +41,9 @@ stdenv.mkDerivation (finalAttrs: {
     "doc"
   ];
 
+  # The HarmonyOS libc has no strverscmp.
+  ${if stdenv.hostPlatform.isOHOS then "patches" else null} = [ ./strverscmp-fallback.patch ];
+
   buildInputs = [ ncurses ] ++ lib.optionals withSystemd [ systemdLibs ];
   nativeBuildInputs = [
     pkg-config
