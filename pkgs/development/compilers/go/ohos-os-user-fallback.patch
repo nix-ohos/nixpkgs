@@ -1,0 +1,34 @@
+--- a/src/os/user/cgo_lookup_unix.go
++++ b/src/os/user/cgo_lookup_unix.go
+@@ -8,6 +8,7 @@
+ 
+ import (
+ 	"fmt"
++	"os"
+ 	"runtime"
+ 	"strconv"
+ 	"strings"
+@@ -16,7 +17,22 @@
+ )
+ 
+ func current() (*User, error) {
+-	return lookupUnixUid(syscall.Getuid())
++	u, err := lookupUnixUid(syscall.Getuid())
++	if err == nil {
++		return u, nil
++	}
++	// HarmonyOS has no passwd entry for the user of an app: fall back to
++	// $USER and $HOME, as the build without cgo and Android do.
++	home, _ := os.UserHomeDir()
++	if name := os.Getenv("USER"); name != "" && home != "" {
++		return &User{
++			Uid:      strconv.Itoa(syscall.Getuid()),
++			Gid:      strconv.Itoa(syscall.Getgid()),
++			Username: name,
++			HomeDir:  home,
++		}, nil
++	}
++	return nil, err
+ }
+ 
+ func lookupUser(username string) (*User, error) {

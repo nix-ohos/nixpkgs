@@ -81,6 +81,12 @@ lib.extendMkDerivation {
         ./ohos-sign-internal-link.patch
         # Sign cmd/dist and toolchain1 built by the unpatched GOROOT_BOOTSTRAP.
         ./ohos-sign-bootstrap.patch
+        # Link programs that use cgo with the C compiler, which records the
+        # run path to libunwind, as on Android.
+        ./ohos-cgo-link-external.patch
+        # Let user.Current fall back to $USER and $HOME, as on Android: the
+        # user of an app has no passwd entry.
+        ./ohos-os-user-fallback.patch
       ];
 
       env = {

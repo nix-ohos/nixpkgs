@@ -1,0 +1,14 @@
+--- a/src/internal/platform/supported.go
++++ b/src/internal/platform/supported.go
+@@ -116,6 +116,11 @@
+ 		switch goos {
+ 		case "android":
+ 			return true
++		case "linux":
++			// This toolchain was built for HarmonyOS, where C code needs
++			// libunwind, which clang links by default; only the external
++			// linker records the run path to it.
++			return true
+ 		case "dragonfly":
+ 			// It seems that on Dragonfly thread local storage is
+ 			// set up by the dynamic linker, so internal cgo linking
