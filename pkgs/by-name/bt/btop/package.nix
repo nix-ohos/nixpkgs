@@ -36,6 +36,14 @@ stdenv.mkDerivation (finalAttrs: {
     apple-sdk_15
   ];
 
+  # The HarmonyOS libc has no pthread_timedjoin_np: join the runner thread
+  # without a timeout, as btop does on macOS and the BSDs.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace src/btop.cpp --replace-fail \
+      'pthread_timedjoin_np(Runner::runner_id, nullptr, &ts)' \
+      'pthread_join(Runner::runner_id, nullptr)'
+  '';
+
   installFlags = [ "PREFIX=$(out)" ];
 
   # fix build on darwin (see https://github.com/NixOS/nixpkgs/pull/422218#issuecomment-3039181870 and https://github.com/aristocratos/btop/pull/1173)
