@@ -225,7 +225,7 @@ index 0000000..34be011
 +	return ""
 +}
 diff --git a/src/cmd/link/internal/ld/main.go b/src/cmd/link/internal/ld/main.go
-index 19ed197..197fc74 100644
+index 19ed197..8a48c41 100644
 --- a/src/cmd/link/internal/ld/main.go
 +++ b/src/cmd/link/internal/ld/main.go
 @@ -32,6 +32,7 @@ package ld
@@ -236,17 +236,20 @@ index 19ed197..197fc74 100644
  	"cmd/internal/goobj"
  	"cmd/internal/objabi"
  	"cmd/internal/quoted"
-@@ -478,6 +479,13 @@ func Main(arch *sys.Arch, theArch Arch) {
- 	bench.Start("Munmap")
- 	ctxt.Out.Close() // Close handles Munmapping if necessary.
+@@ -480,6 +481,16 @@ func Main(arch *sys.Arch, theArch Arch) {
  
-+	if nerrors == 0 && ctxt.LinkMode == LinkInternal && ctxt.IsELF && ctxt.HeadType == objabi.Hlinux && buildcfg.GOOS == "linux" {
+ 	bench.Start("hostlink")
+ 	ctxt.hostlink()
++	// HarmonyOS only runs signed ELF files, so sign the output once it is
++	// complete. After an external link this must come after hostlink:
++	// hostlinkfips writes the FIPS checksum into the file, which voids the
++	// signature the C toolchain gave it.
++	if nerrors == 0 && ctxt.BuildMode != BuildModeCArchive && ctxt.IsELF && ctxt.HeadType == objabi.Hlinux && buildcfg.GOOS == "linux" {
 +		bench.Start("ohosSign")
 +		if err := codesign.SignOHOS(*flagOutfile); err != nil {
 +			Exitf("%v", err)
 +		}
 +	}
-+
- 	bench.Start("hostlink")
- 	ctxt.hostlink()
  	if ctxt.Debugvlog != 0 {
+ 		ctxt.Logf("%s", ctxt.loader.Stat())
+ 		ctxt.Logf("%d liveness data\n", liveness)
