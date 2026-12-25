@@ -29,6 +29,9 @@ stdenv.mkDerivation (finalAttrs: {
     '';
   };
 
+  # The HarmonyOS libc has no getpass.
+  ${if stdenv.hostPlatform.isOHOS then "patches" else null} = [ ./ohos-getpass.patch ];
+
   # Default makefile is full of impurities on Darwin. The patch doesn't hurt Linux so I'm leaving it unconditional
   postPatch = ''
     sed -i '/CC=\/usr/d' makefile.macosx_llvm_64bits
@@ -44,6 +47,12 @@ stdenv.mkDerivation (finalAttrs: {
     substituteInPlace makefile.machine \
       --replace 'CC=gcc'  'CC=${stdenv.cc.targetPrefix}gcc' \
       --replace 'CXX=g++' 'CXX=${stdenv.cc.targetPrefix}g++'
+  ''
+  # The HarmonyOS stdenv uses clang and provides no gcc or g++.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace makefile.machine \
+      --replace-fail 'CC=gcc' 'CC=cc' \
+      --replace-fail 'CXX=g++' 'CXX=c++'
   '';
 
   preConfigure = ''

@@ -1,0 +1,44 @@
+diff --git a/CPP/7zip/UI/Console/UserInputUtils.cpp b/CPP/7zip/UI/Console/UserInputUtils.cpp
+index 7f94f3c..fd5ce52 100644
+--- a/CPP/7zip/UI/Console/UserInputUtils.cpp
++++ b/CPP/7zip/UI/Console/UserInputUtils.cpp
+@@ -19,6 +19,39 @@
+ #include <pwd.h>
+ #include <unistd.h>
+ #include "Common/MyException.h"
++#ifdef __OHOS__
++#include <fcntl.h>
++#include <string.h>
++#include <termios.h>
++/* The HarmonyOS libc has no getpass: read a line from the terminal without
++   echo, as musl's getpass does. */
++static char *getpass(const char *prompt)
++{
++  static char password[128];
++  struct termios saved, t;
++  ssize_t n;
++  int fd = open("/dev/tty", O_RDWR | O_NOCTTY | O_CLOEXEC);
++  password[0] = '\0';
++  if (fd < 0)
++    return password;
++  tcgetattr(fd, &saved);
++  t = saved;
++  t.c_lflag &= ~(ECHO | ISIG);
++  t.c_lflag |= ICANON;
++  tcsetattr(fd, TCSAFLUSH, &t);
++  if (write(fd, prompt, strlen(prompt)) < 0) {}
++  n = read(fd, password, sizeof password - 1);
++  if (n < 0)
++    n = 0;
++  if (n > 0 && password[n - 1] == '\n')
++    n--;
++  password[n] = '\0';
++  tcsetattr(fd, TCSAFLUSH, &saved);
++  if (write(fd, "\n", 1) < 0) {}
++  close(fd);
++  return password;
++}
++#endif
+ #endif
+ #endif
+ 
