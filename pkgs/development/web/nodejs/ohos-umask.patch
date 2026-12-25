@@ -1,0 +1,15 @@
+diff --git a/src/node_process_methods.cc b/src/node_process_methods.cc
+index a33748d..28e7277 100644
+--- a/src/node_process_methods.cc
++++ b/src/node_process_methods.cc
+@@ -280,7 +280,9 @@ static void Umask(const FunctionCallbackInfo<Value>& args) {
+     umask(static_cast<mode_t>(old));
+   } else {
+     int oct = args[0].As<Uint32>()->Value();
+-    old = umask(static_cast<mode_t>(oct));
++    // The kernel uses only the permission bits, and the fortified umask of
++    // the HarmonyOS libc aborts the process when any other bit is set.
++    old = umask(static_cast<mode_t>(oct & 0777));
+   }
+ 
+   args.GetReturnValue().Set(old);

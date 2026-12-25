@@ -62,5 +62,14 @@ buildNodejs {
     ++ lib.optionals stdenv.hostPlatform.is32bit [
       # see: https://github.com/nodejs/node/issues/58458
       ./v24-32bit.patch
+    ]
+    ++ lib.optionals stdenv.hostPlatform.isOHOS [
+      # Node uses its own copy of libuv on HarmonyOS. Fall back to fstat for
+      # sockets, on which the kernel fails statx with EBADF, and to chmod when
+      # fchmod fails on a socket, and describe the current user from the
+      # environment, since apps have no passwd entry.
+      ./ohos-libuv.patch
+      # The fortified umask of the HarmonyOS libc aborts on bits above 0777.
+      ./ohos-umask.patch
     ];
 }

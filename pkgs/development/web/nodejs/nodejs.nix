@@ -428,8 +428,47 @@ let
               "test-fs-error-messages.js"
               "test-fs-link.js"
               "test-fs-promises.js"
+              "test-permission-fs-symlink-target-write"
               "test-trace-events-fs-async.js"
               "test-trace-events-fs-sync.js"
+              # The kernel doubles socket buffer sizes as Linux does, but the
+              # tests expect that only when process.platform is linux.
+              "test-dgram-bind-fd"
+              "test-dgram-socket-buffer-size"
+              # O_NOATIME is defined, but the test expects it only on Linux.
+              "test-process-constants-noatime"
+              # Apps have no passwd entry, so there is no home directory without $HOME.
+              "test-os"
+              "test-os-homedir-no-envvar"
+              # /etc/hosts maps localhost only to 127.0.0.1, though lo has ::1.
+              "test-http2-invalid-last-stream-id"
+              "test-http2-premature-close"
+              "test-net-socket-connect-without-cb"
+              "test-tcp-wrap-listen"
+              # Builds are not sandboxed, and these test addresses are reachable.
+              "test-net-autoselectfamily"
+              # Unix socket paths under the build directory are too long.
+              "test-fs-cp-async-socket"
+              "test-fs-cp-sync-copy-socket-error"
+              # Apps may not open /.
+              "test-fs-readfile-error"
+              # The app filesystem clamps pre-epoch times to the epoch.
+              "test-fs-stat-date"
+              # With libc++, std::filesystem::remove_all fails with ENOTEMPTY
+              # in a read-only directory, as the tests expect only on macOS.
+              "test-fs-rm"
+              "test-fs-rmSync-special-char-additional-error"
+              # stat through /proc/self/fd fails with ENOENT for sockets,
+              # which child processes get as stdio.
+              "test-fs-realpath-pipe"
+              # inotify reports IN_ATTRIB before IN_CREATE for a new file.
+              "test-fs-watch"
+              # The system /bin/sh ignores ulimit -f, aliases ps without
+              # providing it, and forks to run the last command, so a timeout
+              # kills only the shell.
+              "test-fs-write-sigxfsz"
+              "test-setproctitle"
+              "test-child-process-execsync"
             ]
             ++ lib.optional (majorVersion == "22") "test-runner-watch-mode"
             ++ lib.optionals stdenv.hostPlatform.is32bit [
