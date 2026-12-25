@@ -151,7 +151,10 @@ let
     );
 
   bootstrapTools = {
-    expand-response-params = linkBootstrap { paths = [ "bin/expand-response-params" ]; };
+    # cc-wrapper finds the program with lib.getExe.
+    expand-response-params = linkBootstrap { paths = [ "bin/expand-response-params" ]; } // {
+      meta.mainProgram = "expand-response-params";
+    };
     patchelf = linkBootstrap { paths = [ "bin/patchelf" ]; };
     bashNonInteractive = linkBootstrap {
       paths = [
