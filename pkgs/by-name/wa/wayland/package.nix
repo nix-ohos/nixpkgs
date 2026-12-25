@@ -109,7 +109,8 @@ stdenv.mkDerivation (finalAttrs: {
     # `qt6Packages.qtbase` build. Please audit Wayland availability
     # checks throughout the tree before enabling (and work with
     # upstream if you want sustainable Wayland support on macOS).
-    badPlatforms = lib.platforms.darwin;
+    # HarmonyOS has no Wayland compositor that its apps can connect to.
+    badPlatforms = lib.platforms.darwin ++ lib.platforms.ohos;
     maintainers = with lib.maintainers; [
       qyliss
     ];
