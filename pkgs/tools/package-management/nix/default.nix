@@ -176,13 +176,14 @@ let
   # later, C++23) computes a zero object size that the fortified memcpy of
   # HarmonyOS's libc then aborts on, and neither sandboxing nor filtering
   # system calls by default, for want of namespaces and libseccomp, collecting
-  # garbage although some /proc entries cannot be read, not deduplicating store
-  # files, since hard links are not allowed, opening Git repositories in the
-  # home directory, whose files appear to belong to another user, looking up
-  # the latest Nix for `nix upgrade-nix` in the releases of our branch and
-  # upgrading the profile itself rather than the link to it in PATH, and
-  # running the functional tests there. Applied only there, so that `nix` is not
-  # rebuilt for other platforms.
+  # garbage although some /proc entries cannot be read, deduplicating only
+  # symbolic links in the store, since hard links to files are not allowed,
+  # opening Git repositories in the home directory, whose files appear to belong
+  # to another user, looking up the latest Nix for `nix upgrade-nix` in the
+  # releases of our branch and upgrading the profile itself rather than the link
+  # to it in PATH, keeping the shell's USER and LOGNAME in `nix develop`, which
+  # the stdenv sets in builds there, and running the functional tests there.
+  # Applied only there, so that `nix` is not rebuilt for other platforms.
   ohosPatches = lib.optionals stdenv.hostPlatform.isOHOS [
     ./patches/ohos-2.35.patch
     ./patches/ohos-2.35-libexpr-fortify.patch
@@ -191,6 +192,7 @@ let
     ./patches/ohos-2.35-functional-tests.patch
     ./patches/ohos-2.35-libgit2.patch
     ./patches/ohos-2.35-upgrade-nix.patch
+    ./patches/ohos-2.35-develop.patch
   ];
 in
 lib.makeExtensible (

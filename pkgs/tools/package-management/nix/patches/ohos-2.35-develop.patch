@@ -1,0 +1,56 @@
+diff --git a/src/nix/develop.cc b/src/nix/develop.cc
+index 3105efa82..90f19ca51 100644
+--- a/src/nix/develop.cc
++++ b/src/nix/develop.cc
+@@ -315,6 +315,9 @@ struct Common : InstallableCommand, MixProfile
+     StringSet ignoreVars{
+         "BASHOPTS",
+         "HOME", // FIXME: don't ignore in pure mode?
++        // The stdenv for HarmonyOS sets these in builds, since the app's
++        // user has no passwd entry; the shell's own values are the right ones.
++        "LOGNAME",
+         "NIX_BUILD_TOP",
+         "NIX_ENFORCE_PURITY",
+         "NIX_LOG_FD",
+@@ -329,6 +332,7 @@ struct Common : InstallableCommand, MixProfile
+         "TMPDIR",
+         "TZ",
+         "UID",
++        "USER",
+     };
+ 
+     std::vector<std::pair<std::string, std::filesystem::path>> redirects;
+diff --git a/tests/functional/nix-shell.sh b/tests/functional/nix-shell.sh
+index b17707e5d..107fb085d 100755
+--- a/tests/functional/nix-shell.sh
++++ b/tests/functional/nix-shell.sh
+@@ -213,6 +213,9 @@ chmod a+x "$TEST_ROOT"/issue-11892/shebangscript
+ # shellcheck disable=SC2016
+ nix develop -f "$shellDotNix" shellDrv -c bash -c '[[ -n $stdenv ]]'
+ 
++# `nix develop` keeps the shell's user, even if the build environment sets one.
++USER=alice LOGNAME=alice nix develop -f "$shellDotNix" shellDrvWithUser -c bash -c '[[ $USER == alice && $LOGNAME == alice ]]'
++
+ # Ensure `nix develop -c` preserves stdin
+ echo foo | nix develop -f "$shellDotNix" shellDrv -c cat | grepQuiet foo
+ 
+diff --git a/tests/functional/shell.nix b/tests/functional/shell.nix
+index 071b99b3f..4f0a36aeb 100644
+--- a/tests/functional/shell.nix
++++ b/tests/functional/shell.nix
+@@ -74,6 +74,15 @@ let
+         shellHook = abort "Ignore non-drv shellHook attr";
+       };
+ 
++    # A build environment that sets the user, as the stdenv for HarmonyOS does.
++    shellDrvWithUser = mkDerivation {
++      name = "shellDrvWithUser";
++      builder = "/does/not/exist";
++      USER = "nixbld";
++      LOGNAME = "nixbld";
++      inherit stdenv;
++    };
++
+     # https://github.com/NixOS/nix/issues/5431
+     # See nix-shell.sh
+     polo = mkDerivation {

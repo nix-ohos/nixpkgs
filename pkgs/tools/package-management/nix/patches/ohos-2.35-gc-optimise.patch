@@ -61,7 +61,7 @@ index 8bbbdc836..ebc8bfb25 100644
                      throw;
                  }
 diff --git a/src/libstore/optimise-store.cc b/src/libstore/optimise-store.cc
-index fa19b08d6..9bb8516d0 100644
+index fa19b08d6..9cd39cf52 100644
 --- a/src/libstore/optimise-store.cc
 +++ b/src/libstore/optimise-store.cc
 @@ -5,6 +5,7 @@
@@ -78,11 +78,11 @@ index fa19b08d6..9bb8516d0 100644
  
 +#ifdef __OHOS__
 +            else if (e.code() == std::errc::permission_denied) {
-+                /* HarmonyOS does not allow hard links, so no file can be
-+                   deduplicated. */
++                /* HarmonyOS allows hard links to symbolic links, but not
++                   to files, so only symbolic links can be deduplicated. */
 +                static std::atomic_flag warned;
 +                if (!warned.test_and_set())
-+                    warn("cannot optimise the store, since hard links are not allowed here");
++                    warn("only symbolic links can be deduplicated, since hard links to files are not allowed here");
 +                return;
 +            }
 +#endif
