@@ -66,7 +66,9 @@ stdenv.mkDerivation (finalAttrs: {
   patches = [
     ./RAND_egd.libressl.patch
     ./https.patch
-  ];
+  ]
+  # The HarmonyOS libc has no getpass.
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [ ./ohos-getpass.patch ];
 
   postPatch = lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) ''
     ln -s ${mktable}/bin/mktable mktable
