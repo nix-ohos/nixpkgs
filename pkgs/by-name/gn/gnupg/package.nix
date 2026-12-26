@@ -216,6 +216,12 @@ stdenv.mkDerivation (finalAttrs: {
           if [[ "$(basename $f)" == "gpg-wks-client" ]]; then continue; fi
           ln -s $f $out/bin/$(basename $f)
         done
+      ''
+      # The home directory is on hmdfs, which has no Unix sockets, and there is
+      # no /run/user. Put the sockets of the agents into XDG_RUNTIME_DIR, which
+      # the Nix installer sets. gpgconf.ctl requires the root directory too.
+      + lib.optionalString stdenv.hostPlatform.isOHOS ''
+        printf '%s\n' "rootdir = $out" 'socketdir = ''${XDG_RUNTIME_DIR}/gnupg' > $out/bin/gpgconf.ctl
       '';
 
   enableParallelBuilding = true;
