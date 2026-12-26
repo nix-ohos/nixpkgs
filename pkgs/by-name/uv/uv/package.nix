@@ -39,6 +39,14 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # the libc loader there, and wheels for glibc or musl would not load.
   ${if stdenv.hostPlatform.isOHOS then "patches" else null} = [ ./ohos-generic-linux.patch ];
 
+  # HarmonyOS kills processes that call openat2 (seccomp), as Android does, so
+  # cap-primitives must not try it there.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace $cargoDepsCopy/*/cap-primitives-*/src/rustix/linux/fs/open_impl.rs \
+      --replace-fail 'static INVALID: AtomicBool = AtomicBool::new(false);' \
+        'static INVALID: AtomicBool = AtomicBool::new(cfg!(target_env = "ohos"));'
+  '';
+
   buildInputs = [
     aws-lc
     rust-jemalloc-sys
