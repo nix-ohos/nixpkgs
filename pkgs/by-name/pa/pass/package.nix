@@ -207,6 +207,12 @@ stdenv.mkDerivation rec {
     cp -r tests/gnupg "$NIX_BUILD_TOP/gnupg"
     substituteInPlace tests/setup.sh \
       --replace-fail 'export GNUPGHOME="$TEST_HOME/gnupg/"' 'export GNUPGHOME="$NIX_BUILD_TOP/gnupg/"'
+
+    # Apps may not create files in /dev/shm, though its mode allows it. Fall
+    # back to TMPDIR when that fails, as on systems without /dev/shm.
+    substituteInPlace src/password-store.sh \
+      --replace-fail $'-x /dev/shm ]]; then\n\t\tSECURE_TMPDIR="$(mktemp -d "/dev/shm/$template")"' \
+        $'-x /dev/shm ]] && SECURE_TMPDIR="$(mktemp -d "/dev/shm/$template" 2>/dev/null)"; then'
   '';
 
   doCheck = false;
