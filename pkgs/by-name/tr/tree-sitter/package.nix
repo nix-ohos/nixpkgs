@@ -19,6 +19,7 @@
   linkFarm,
   substitute,
   installShellFiles,
+  ohos,
   buildPackages,
   cmake,
   validatePkgConfig,
@@ -195,7 +196,11 @@ rustPlatform.buildRustPackage (finalAttrs: {
   ++ lib.optionals webUISupport [
     emscripten
     pkg-config
-  ];
+  ]
+  # postInstall runs $out/bin/tree-sitter to generate shell completions.
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   patches = lib.optionals (!webUISupport) [
     (substitute {
