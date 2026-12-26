@@ -63,6 +63,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
   ++ lib.optionals (withDefaultFeatures && stdenv.hostPlatform.isLinux) [ libx11 ]
   ++ lib.optionals (withDefaultFeatures && stdenv.hostPlatform.isDarwin) [ nghttp2 ];
 
+  # The vendored LMDB uses robust mutexes, which the HarmonyOS libc lacks (as
+  # on Android, where LMDB turns them off itself).
+  ${if stdenv.hostPlatform.isOHOS then "env" else null}.NIX_CFLAGS_COMPILE = "-DMDB_USE_ROBUST=0";
+
   buildNoDefaultFeatures = !withDefaultFeatures;
   buildFeatures = additionalFeatures [ ];
 
