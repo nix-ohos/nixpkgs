@@ -43,16 +43,23 @@ stdenv.mkDerivation (finalAttrs: {
     # I think this is a typo and should be CXX? Either way let's kill it
     sed -i '/XX=\/usr/d' makefile.macosx_llvm_64bits
   ''
-  + lib.optionalString (stdenv.buildPlatform != stdenv.hostPlatform) ''
+  + lib.optionalString (stdenv.buildPlatform != stdenv.hostPlatform && !stdenv.hostPlatform.isOHOS) ''
     substituteInPlace makefile.machine \
       --replace 'CC=gcc'  'CC=${stdenv.cc.targetPrefix}gcc' \
       --replace 'CXX=g++' 'CXX=${stdenv.cc.targetPrefix}g++'
   ''
-  # The HarmonyOS stdenv uses clang and provides no gcc or g++.
+  # The HarmonyOS stdenv uses clang and provides no gcc or g++. Its libc's
+  # <string.h> already defines uint64_t, as unsigned long, which conflicts
+  # with the typedef in hash.h, so take both types from <stdint.h> there.
   + lib.optionalString stdenv.hostPlatform.isOHOS ''
     substituteInPlace makefile.machine \
-      --replace-fail 'CC=gcc' 'CC=cc' \
-      --replace-fail 'CXX=g++' 'CXX=c++'
+      --replace-fail 'CC=gcc' 'CC=${stdenv.cc.targetPrefix}cc' \
+      --replace-fail 'CXX=g++' 'CXX=${stdenv.cc.targetPrefix}c++'
+    substituteInPlace C/hashes/hash.h \
+      --replace-fail '#include "../7zTypes.h"' '#include "../7zTypes.h"
+    #include <stdint.h>
+    #define _UINT32_T_DECLARED
+    #define _UINT64_T_DECLARED'
   '';
 
   preConfigure = ''
