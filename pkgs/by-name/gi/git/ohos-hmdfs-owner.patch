@@ -1,0 +1,29 @@
+--- a/git-compat-util.h
++++ b/git-compat-util.h
+@@ -314,14 +314,26 @@
+ 	}
+ }
+ 
++#include <sys/statfs.h>
++
++/*
++ * hmdfs, the file system of the home directory on HarmonyOS, reports one
++ * owner for all files rather than the app that created them, so the owner
++ * of a path there does not tell who controls it.
++ */
++#define HMDFS_SUPER_MAGIC 0x20200302
++
+ static inline int is_path_owned_by_current_uid(const char *path,
+ 					       struct strbuf *report UNUSED)
+ {
+ 	struct stat st;
++	struct statfs sfs;
+ 	uid_t euid;
+ 
+ 	if (lstat(path, &st))
+ 		return 0;
++	if (!statfs(path, &sfs) && sfs.f_type == HMDFS_SUPER_MAGIC)
++		return 1;
+ 
+ 	euid = geteuid();
+ 	if (euid == ROOT_UID)

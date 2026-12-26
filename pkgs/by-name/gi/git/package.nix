@@ -148,7 +148,9 @@ stdenv.mkDerivation (finalAttrs: {
     # Hard-code the ssh executable to ${pkgs.openssh}/bin/ssh instead of
     # searching in $PATH
     ./ssh-path.patch
-  ];
+  ]
+  # git would refuse repositories in the home directory as owned by someone else.
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [ ./ohos-hmdfs-owner.patch ];
 
   postPatch = ''
     # Fix references to gettext introduced by ./git-sh-i18n.patch
