@@ -46,6 +46,23 @@ buildGoModule (finalAttrs: {
   versionCheckProgramArg = "--version";
   doInstallCheck = true;
 
+  # The plugin tests hard-link the test binary under plugin names, and
+  # HarmonyOS does not allow hard links, so copy it there.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace plugin/client_test.go \
+      --replace-fail 'os.Link(ex, ' 'copyExecutable(ex, '
+    cat >> plugin/client_test.go <<'EOF'
+
+    func copyExecutable(src, dst string) error {
+    	b, err := os.ReadFile(src)
+    	if err != nil {
+    		return err
+    	}
+    	return os.WriteFile(dst, b, 0755)
+    }
+    EOF
+  '';
+
   # plugin test is flaky, see https://github.com/FiloSottile/age/issues/517
   checkFlags = [
     "-skip"
