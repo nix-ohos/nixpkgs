@@ -71,7 +71,9 @@ stdenv.mkDerivation (finalAttrs: {
       url = "https://github.com/fontforge/fontforge/commit/6aea6db5da332d8ac94e3501bb83c1b21f52074d.patch";
       hash = "sha256-3KsWSXVRpPJbytVmzjExCGw6IaCgcrKwqQGRKpQAOiY=";
     })
-  ];
+  ]
+  # tmpfile() fails on HarmonyOS, where apps may not write to /tmp.
+  ++ lib.optional stdenv.hostPlatform.isOHOS ./ohos-tmpfile.patch;
 
   # use $SOURCE_DATE_EPOCH instead of non-deterministic timestamps
   postPatch = ''

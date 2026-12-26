@@ -1,0 +1,27 @@
+--- a/gutils/fsys.c
++++ b/gutils/fsys.c
+@@ -404,7 +404,23 @@
+  *  Used because the default tmpfile implementation on Windows is broken
+  */
+ FILE *GFileTmpfile() {
+-#ifndef _WIN32
++#if defined(__OHOS__)
++    /* tmpfile() of the HarmonyOS libc makes the file in /tmp, where apps */
++    /* may not write. g_file_open_tmp() takes the directory from TMPDIR. */
++    gchar *name = NULL;
++    FILE *file;
++    int fd = g_file_open_tmp("fontforge-XXXXXX", &name, NULL);
++    if (fd == -1) {
++        return NULL;
++    }
++    unlink(name);
++    g_free(name);
++    file = fdopen(fd, "w+b");
++    if (file == NULL) {
++        close(fd);
++    }
++    return file;
++#elif !defined(_WIN32)
+     return tmpfile();
+ #else
+     wchar_t temp_path[MAX_PATH + 1];
