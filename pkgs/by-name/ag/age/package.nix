@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   buildGoModule,
   fetchFromGitHub,
   installShellFiles,
@@ -48,7 +49,10 @@ buildGoModule (finalAttrs: {
   # plugin test is flaky, see https://github.com/FiloSottile/age/issues/517
   checkFlags = [
     "-skip"
-    "TestScript/plugin"
+    (
+      # output_file_alias makes a hard link, which HarmonyOS does not allow.
+      if stdenv.hostPlatform.isOHOS then "TestScript/(plugin|output_file_alias)" else "TestScript/plugin"
+    )
   ];
 
   # group age plugins together
