@@ -15,6 +15,7 @@
   pkg-config,
 
   buildPackages,
+  ohos,
   versionCheckHook,
   python3Packages,
   nix-update-script,
@@ -44,7 +45,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     installShellFiles
     makeBinaryWrapper
     pkg-config
-  ];
+  ]
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   cargoBuildFlags = [
     "--package"
