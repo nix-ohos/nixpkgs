@@ -1,0 +1,44 @@
+--- a/pop3d/popauth.c
++++ b/pop3d/popauth.c
+@@ -732,14 +732,39 @@
+   if (!my_file)
+     {
+       char *oldpass, *p;
++      mu_stream_t in, out;
++      int differ;
+       
+       oldpass = mu_alloc (contents.mu_dsize + 1);
+       memcpy (oldpass, contents.mu_dptr, contents.mu_dsize);
+       oldpass[contents.mu_dsize] = 0;
+-      p = getpass (_("Old Password:"));
++      /* As fill_pass, with mu_getpass: the system has no getpass. */
++      rc = mu_stdio_stream_create (&in, MU_STDIN_FD, MU_STREAM_READ);
++      if (rc)
++	{
++	  mu_diag_funcall (MU_DIAG_ERROR, "mu_stdio_stream_create",
++			   "MU_STDIN_FD", rc);
++	  return 1;
++	}
++      rc = mu_stdio_stream_create (&out, MU_STDOUT_FD, MU_STREAM_WRITE);
++      if (rc)
++	{
++	  mu_diag_funcall (MU_DIAG_ERROR, "mu_stdio_stream_create",
++			   "MU_STDOUT_FD", rc);
++	  return 1;
++	}
++      rc = mu_getpass (in, out, _("Old Password:"), &p);
++      if (rc)
++	{
++	  mu_diag_funcall (MU_DIAG_ERROR, "mu_getpass", NULL, rc);
++	  return 1;
++	}
+       if (!p)
+ 	return 1;
+-      if (strcmp (oldpass, p))
++      differ = strcmp (oldpass, p);
++      mu_stream_destroy (&in);
++      mu_stream_destroy (&out);
++      if (differ)
+ 	{
+ 	  mu_error (_("Sorry"));
+ 	  return 1;

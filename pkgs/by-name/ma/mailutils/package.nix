@@ -102,7 +102,10 @@ stdenv.mkDerivation (finalAttrs: {
       url = "https://cgit.git.savannah.gnu.org/cgit/mailutils.git/patch/?id=6e038f04d575731cf90a44cf0114e485a9827a26";
       hash = "sha256-kamIiQty+/PEB9gC4tPsEMzz1GMGuZAe+DXqjdTeg70=";
     })
-  ];
+  ]
+  # The HarmonyOS libc has no getpass; popauth uses mailutils' own mu_getpass
+  # for its other prompts already.
+  ++ lib.optional stdenv.hostPlatform.isOHOS ./ohos-popauth-getpass.patch;
 
   enableParallelBuilding = true;
   strictDeps = true;
