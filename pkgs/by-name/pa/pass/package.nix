@@ -213,6 +213,14 @@ stdenv.mkDerivation rec {
     substituteInPlace src/password-store.sh \
       --replace-fail $'-x /dev/shm ]]; then\n\t\tSECURE_TMPDIR="$(mktemp -d "/dev/shm/$template")"' \
         $'-x /dev/shm ]] && SECURE_TMPDIR="$(mktemp -d "/dev/shm/$template" 2>/dev/null)"; then'
+
+    # On hmdfs, where the home directory is, files belong to another user and
+    # to a group of the app, so the app can only enter directories that this
+    # group may search. Keep that permission, which umask 077 removes.
+    substituteInPlace src/password-store.sh \
+      --replace-fail 'umask "''${PASSWORD_STORE_UMASK:-077}"' 'umask "''${PASSWORD_STORE_UMASK:-027}"'
+    substituteInPlace man/pass.1 \
+      --replace-fail 'by default \fI077\fP' 'by default \fI027\fP'
   '';
 
   doCheck = false;
