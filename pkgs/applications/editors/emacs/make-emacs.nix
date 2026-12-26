@@ -254,6 +254,13 @@ stdenv.mkDerivation (finalAttrs: {
       substituteInPlace src/Makefile.in \
         --replace-fail $'ifeq ($(DO_CODESIGN),yes)\n\tcodesign -s - -f $@.tmp\nendif' \
           $'\tbinary-sign-tool sign -inFile $@.tmp -outFile $@.tmp -selfSign 1 > /dev/null'
+
+      # Do not hard-link the versioned names of the dump in src, as on Haiku;
+      # HarmonyOS does not allow hard links. Installing does not use them.
+      substituteInPlace lisp/loadup.el \
+        --replace-fail "(eq system-type 'haiku) ;; BFS doesn't support hard links" \
+          "(eq system-type 'haiku) ;; BFS doesn't support hard links
+                     t"
     '')
   ];
 
