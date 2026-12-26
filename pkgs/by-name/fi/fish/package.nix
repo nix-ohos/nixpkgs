@@ -230,6 +230,17 @@ stdenv.mkDerivation (finalAttrs: {
     rm tests/pexpects/private_mode.py
     rm tests/pexpects/history.py
   ''
+  # HarmonyOS does not allow hard links. fish_indent and fish_key_reader are
+  # fish itself, chosen by the name it is run as, so symbolic links work.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace CMakeLists.txt \
+      --replace-fail 'COMMAND ln -f fish ''${target}' 'COMMAND ln -sf fish ''${target}'
+    for program in fish_indent fish_key_reader; do
+      substituteInPlace cmake/Install.cmake \
+        --replace-fail 'file(CREATE_LINK ''${abs_bindir}/fish ''${abs_bindir}/'"$program"')' \
+          'file(CREATE_LINK fish ''${abs_bindir}/'"$program"' SYMBOLIC)'
+    done
+  ''
   + lib.optionalString stdenv.hostPlatform.isDarwin ''
     # Tests use pkill/pgrep which are currently not built on Darwin
     # See https://github.com/NixOS/nixpkgs/pull/103180
