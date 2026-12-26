@@ -346,7 +346,11 @@ let
 
             fallback_cc=$(unset CC; $out/bin/ruby -rrbconfig -e 'puts RbConfig::CONFIG["CC"]')
             if [[ ${
-              if stdenv.hostPlatform.isDarwin then ''! "$fallback_cc" =~ "$CC"'' else ''"$fallback_cc" != "$CC"''
+              # On HarmonyOS, configure adds -std=gnu23 to CC for clang.
+              if stdenv.hostPlatform.isDarwin || stdenv.hostPlatform.isOHOS then
+                ''! "$fallback_cc" =~ "$CC"''
+              else
+                ''"$fallback_cc" != "$CC"''
             } ]]; then
                echo "CC='$fallback_cc' should be '$CC' by default" >&2
                false
