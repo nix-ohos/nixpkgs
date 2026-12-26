@@ -123,7 +123,11 @@ stdenv.mkDerivation (finalAttrs: {
   ++ lib.optional (!guileSupport) "--without-guile"
   # The HarmonyOS libc has a <shadow.h> with struct spwd but none of the
   # shadow password functions, and the system has no shadow password file.
-  ++ lib.optional stdenv.hostPlatform.isOHOS "ac_cv_header_shadow_h=no";
+  # Its <utmpx.h> has the types but not the functions; <utmp.h> has both.
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    "ac_cv_header_shadow_h=no"
+    "ac_cv_header_utmpx_h=no"
+  ];
 
   nativeCheckInputs = [
     dejagnu
