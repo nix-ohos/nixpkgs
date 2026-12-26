@@ -337,6 +337,16 @@ stdenv.mkDerivation (finalAttrs: {
   ''
   + lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) ''
     export CMAKE_PREFIX_PATH=
+  ''
+  # The libc crate links sscanf as __isoc99_sscanf. The HarmonyOS libc has it,
+  # but its link stub from the SDK does not, so define it in the programs.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    printf '%s\n' '#include <stdarg.h>' '#include <stdio.h>' \
+      'int __isoc99_sscanf(const char *s, const char *f, ...) {' \
+      '  va_list ap; int r; va_start(ap, f); r = vsscanf(s, f, ap); va_end(ap); return r;' \
+      '}' > "$NIX_BUILD_TOP/isoc99-sscanf.c"
+    $CC -c -fPIC "$NIX_BUILD_TOP/isoc99-sscanf.c" -o "$NIX_BUILD_TOP/isoc99-sscanf.o"
+    export NIX_LDFLAGS="''${NIX_LDFLAGS-} $NIX_BUILD_TOP/isoc99-sscanf.o"
   '';
 
   # Required binaries during execution
