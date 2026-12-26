@@ -182,7 +182,8 @@ let
   # to another user, looking up the latest Nix for `nix upgrade-nix` in the
   # releases of our branch and upgrading the profile itself rather than the link
   # to it in PATH, keeping the shell's USER and LOGNAME in `nix develop`, which
-  # the stdenv sets in builds there, and running the functional tests there.
+  # the stdenv sets in builds there, running the functional tests there, and
+  # signing ELF files again after rewriting hashes in them, as for `--check`.
   # Applied only there, so that `nix` is not rebuilt for other platforms.
   ohosPatches = lib.optionals stdenv.hostPlatform.isOHOS [
     ./patches/ohos-2.35.patch
@@ -193,6 +194,7 @@ let
     ./patches/ohos-2.35-libgit2.patch
     ./patches/ohos-2.35-upgrade-nix.patch
     ./patches/ohos-2.35-develop.patch
+    ./patches/ohos-2.35-resign.patch
   ];
 in
 lib.makeExtensible (

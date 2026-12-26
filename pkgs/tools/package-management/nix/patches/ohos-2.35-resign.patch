@@ -1,0 +1,103 @@
+diff --git a/src/libstore/meson.build b/src/libstore/meson.build
+index 7f6187789..af9ce27b4 100644
+--- a/src/libstore/meson.build
++++ b/src/libstore/meson.build
+@@ -196,6 +196,10 @@ configdata_priv.set(
+   get_option('embedded-sandbox-shell').to_int(),
+ )
+ 
++if get_option('ohos-sign-tool') != ''
++  configdata_priv.set_quoted('OHOS_SIGN_TOOL', get_option('ohos-sign-tool'))
++endif
++
+ if get_option('embedded-sandbox-shell')
+   configdata_priv.set_quoted('SANDBOX_SHELL', '__embedded_sandbox_shell__')
+ elif busybox.found()
+diff --git a/src/libstore/meson.options b/src/libstore/meson.options
+index c822133df..f84bddeeb 100644
+--- a/src/libstore/meson.options
++++ b/src/libstore/meson.options
+@@ -20,6 +20,13 @@ option(
+   description : 'path to a statically-linked shell to use as /bin/sh in sandboxes (usually busybox)',
+ )
+ 
++option(
++  'ohos-sign-tool',
++  type : 'string',
++  value : '',
++  description : 'path to binary-sign-tool, to sign ELF files again after rewriting hashes in them (HarmonyOS)',
++)
++
+ option(
+   'store-dir',
+   type : 'string',
+diff --git a/src/libstore/unix/build/derivation-builder.cc b/src/libstore/unix/build/derivation-builder.cc
+index f06e7d12e..edd62ce2a 100644
+--- a/src/libstore/unix/build/derivation-builder.cc
++++ b/src/libstore/unix/build/derivation-builder.cc
+@@ -73,6 +73,55 @@
+ 
+ namespace nix {
+ 
++#ifdef OHOS_SIGN_TOOL
++/**
++ * HarmonyOS only runs ELF executables and shared objects whose code signature
++ * matches their contents, so the ones that hash rewriting changed must be
++ * signed again. Signing is deterministic: a file that rewriting did not change
++ * gets the signature it already has.
++ */
++static void resignElfFiles(const std::filesystem::path & path)
++{
++    auto status = std::filesystem::symlink_status(path);
++    if (std::filesystem::is_directory(status)) {
++        for (auto & entry : std::filesystem::directory_iterator(path))
++            resignElfFiles(entry.path());
++        return;
++    }
++    if (!std::filesystem::is_regular_file(status))
++        return;
++
++    /* Executables (2) and shared objects (3) for AArch64 (183). */
++    unsigned char header[20];
++    {
++        AutoCloseFD fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
++        if (!fd || ::read(fd.get(), header, sizeof header) != sizeof header)
++            return;
++    }
++    if (memcmp(header, "\177ELF", 4) != 0 || header[5] != 1)
++        return;
++    unsigned type = header[16] | header[17] << 8, machine = header[18] | header[19] << 8;
++    if ((type != 2 && type != 3) || machine != 183)
++        return;
++
++    auto signedPath = path;
++    signedPath += ".ohos-sign";
++    auto [exitStatus, output] = runProgram(
++        RunOptions{
++            .program = OHOS_SIGN_TOOL,
++            .lookupPath = false,
++            .args = {"sign", "-inFile", path.string(), "-outFile", signedPath.string(), "-selfSign", "1"},
++            .mergeStderrToStdout = true,
++        });
++    if (!statusOk(exitStatus) || output.find("success") == std::string::npos) {
++        deletePath(signedPath);
++        throw Error("could not sign %s again after rewriting hashes in it: %s", PathFmt(path), chomp(output));
++    }
++    std::filesystem::permissions(signedPath, status.permissions());
++    std::filesystem::rename(signedPath, path);
++}
++#endif
++
+ class NotDeterministic final : public CloneableError<NotDeterministic, BuildError>
+ {
+     void anchor() override;
+@@ -1296,6 +1345,9 @@ SingleDrvOutputs DerivationBuilderImpl::registerOutputs()
+                 AutoDelete delRewriteTempDir(rewriteTempDir);
+                 std::filesystem::path tmpPath = rewriteTempDir / "x";
+                 restorePath(tmpPath, *source);
++#ifdef OHOS_SIGN_TOOL
++                resignElfFiles(tmpPath);
++#endif
+                 deletePath(actualPath);
+                 movePath(tmpPath, actualPath);
+ 
