@@ -30,11 +30,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
   ) ohos.unlockOutputsHook;
 
-  # On HarmonyOS jemalloc crashes when threads exit (in tsd_cleanup), so fd uses
-  # the system allocator there.
-  buildInputs = lib.optional (!stdenv.hostPlatform.isOHOS) rust-jemalloc-sys;
-  ${if stdenv.hostPlatform.isOHOS then "buildNoDefaultFeatures" else null} = true;
-  ${if stdenv.hostPlatform.isOHOS then "buildFeatures" else null} = [ "completions" ];
+  buildInputs = [ rust-jemalloc-sys ];
 
   # skip flaky test
   checkFlags = [
