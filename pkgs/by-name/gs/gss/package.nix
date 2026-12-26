@@ -60,9 +60,11 @@ stdenv.mkDerivation (finalAttrs: {
 
   buildInputs = lib.optional withShishi shishi;
 
+  # On HarmonyOS, copy the build-aux files instead of linking them, so that
+  # the stdenv can replace config.guess with one that knows the system.
   preConfigure = ''
     patchShebangs doc/gdoc
-    ./autogen.sh
+    ./autogen.sh${lib.optionalString stdenv.hostPlatform.isOHOS " --copy"}
   '';
 
   configureFlags = [
