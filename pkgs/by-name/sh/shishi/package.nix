@@ -61,12 +61,18 @@ stdenv.mkDerivation (finalAttrs: {
     (enableFeature true "arcfour")
   ];
 
-  env.NIX_CFLAGS_COMPILE = toString [
-    (optionalString stdenv.hostPlatform.isDarwin "-DBIND_8_COMPAT")
-    # gnulib's crc.c exports a "crc32" symbol (unused by shishi, which only calls crc32_update_no_xor).
-    # On static builds it conflicts with "crc32" from zlib (transitive dependency of gnutls).
-    (optionalString stdenv.hostPlatform.isStatic "-Dcrc32=shishi_gnulib_crc32")
-  ];
+  env.NIX_CFLAGS_COMPILE = toString (
+    [
+      (optionalString stdenv.hostPlatform.isDarwin "-DBIND_8_COMPAT")
+      # gnulib's crc.c exports a "crc32" symbol (unused by shishi, which only calls crc32_update_no_xor).
+      # On static builds it conflicts with "crc32" from zlib (transitive dependency of gnutls).
+      (optionalString stdenv.hostPlatform.isStatic "-Dcrc32=shishi_gnulib_crc32")
+    ]
+    # Messages pass through dgettext from GNU gettext's libintl.h on HarmonyOS,
+    # whose libc has no gettext, and clang then takes them for non-literal
+    # format strings.
+    ++ lib.optional stdenv.hostPlatform.isOHOS "-Wno-error=format-security"
+  );
 
   doCheck = true;
 
