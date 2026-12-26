@@ -43,6 +43,9 @@ buildLuarocksPackage rec {
     # Without IPv6 connectivity, getaddrinfo for AF_INET6 fails with
     # EAI_SYSTEM and EINVAL, which the tests do not accept as being offline.
     ./ohos-dns-tests.patch
+    # Fails with "./tests/test-misc.lua:92: ENOENT: no such file or directory":
+    # there is no passwd entry for the user of an app.
+    ./disable-failing-ohos-tests.patch
   ];
 
   buildInputs = [ libuv ];
