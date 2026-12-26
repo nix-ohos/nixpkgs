@@ -1,0 +1,30 @@
+--- a/g10/gpg.c
++++ b/g10/gpg.c
+@@ -29,6 +29,7 @@
+ #include <unistd.h>
+ #ifdef HAVE_STAT
+ #include <sys/stat.h> /* for stat() */
++#include <sys/statfs.h>
+ #endif
+ #include <fcntl.h>
+ #ifdef HAVE_W32_SYSTEM
+@@ -1640,6 +1641,19 @@
+       goto end;
+     }
+ 
++  /* hmdfs, the file system of the home directory on HarmonyOS, reports
++     one owner for all files and sets the modes itself, so neither tells
++     who may change the item there.  */
++  {
++    struct statfs sfs;
++
++    if (!statfs (tmppath, &sfs) && sfs.f_type == 0x20200302)
++      {
++        ret=0;
++        goto end;
++      }
++  }
++
+   /* Now check the enclosing directory.  Theoretically, we could walk
+      this test up to the root directory /, but for the sake of sanity,
+      I'm stopping at one level down. */
