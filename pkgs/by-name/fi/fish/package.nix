@@ -255,8 +255,11 @@ stdenv.mkDerivation (finalAttrs: {
         "# CHECKERR: source: Error encountered while sourcing file '/':" \
       --replace-fail "# CHECKERR: source: Error while reading file '/'" \
         "# CHECKERR: source: Permission denied"
+    # The build user there is not in the user database (see stdenv/ohos).
     substituteInPlace tests/checks/complete.fish \
-      --replace-fail "complete -C'echo > /' |" "complete -C'echo > '(status dirname)/ |"
+      --replace-fail "complete -C'echo > /' |" "complete -C'echo > '(status dirname)/ |" \
+      --replace-fail "if string match -rq -- '^[a-z]+\$' \$USER" \
+        "if string match -rq -- '^[a-z]+\$' \$USER; and id \$USER >/dev/null 2>&1"
   ''
   + lib.optionalString stdenv.hostPlatform.isDarwin ''
     # Tests use pkill/pgrep which are currently not built on Darwin
