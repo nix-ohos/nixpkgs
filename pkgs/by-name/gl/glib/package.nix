@@ -297,6 +297,14 @@ stdenv.mkDerivation (finalAttrs: {
   + lib.optionalString stdenv.hostPlatform.isWindows ''
     substituteInPlace gio/win32/meson.build \
       --replace "libintl, " ""
+  ''
+  # The HarmonyOS libc has no getpass. Use the fallback the test helper has
+  # for Bionic.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace gio/tests/gtlsconsoleinteraction.c \
+      --replace-fail '#if defined(G_OS_WIN32) || defined(__BIONIC__)' \
+        '#if defined(G_OS_WIN32) || defined(__BIONIC__) || defined(__OHOS__)' \
+      --replace-fail '#ifdef __BIONIC__' '#if defined(__BIONIC__) || defined(__OHOS__)'
   '';
 
   postConfigure = ''
