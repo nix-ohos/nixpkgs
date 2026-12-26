@@ -240,6 +240,23 @@ stdenv.mkDerivation (finalAttrs: {
         --replace-fail 'file(CREATE_LINK ''${abs_bindir}/fish ''${abs_bindir}/'"$program"')' \
           'file(CREATE_LINK fish ''${abs_bindir}/'"$program"' SYMBOLIC)'
     done
+
+    # uname prints HarmonyOS, but the kernel has the resource limits of Linux.
+    substituteInPlace tests/checks/ulimit.fish \
+      --replace-fail 'if test (__fish_uname) = Linux' 'if contains (__fish_uname) Linux HarmonyOS'
+
+    # The fallback PATH comes from confstr, which is /bin:/usr/bin there.
+    substituteInPlace tests/checks/default-setup-path.fish \
+      --replace-fail 'test "$PATH[2..]" = "/usr/bin:/bin"' 'test "$PATH" = /bin:/usr/bin'
+
+    # Apps may not open / on HarmonyOS.
+    substituteInPlace tests/checks/source.fish \
+      --replace-fail "# CHECKERR: error: Unable to read input file: Is a directory" \
+        "# CHECKERR: source: Error encountered while sourcing file '/':" \
+      --replace-fail "# CHECKERR: source: Error while reading file '/'" \
+        "# CHECKERR: source: Permission denied"
+    substituteInPlace tests/checks/complete.fish \
+      --replace-fail "complete -C'echo > /' |" "complete -C'echo > '(status dirname)/ |"
   ''
   + lib.optionalString stdenv.hostPlatform.isDarwin ''
     # Tests use pkill/pgrep which are currently not built on Darwin
