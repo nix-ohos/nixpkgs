@@ -80,6 +80,17 @@ stdenv.mkDerivation (finalAttrs: {
       # passed by nixpkgs CC wrapper is insufficient on its own
       substituteInPlace src/Makefile --replace-fail "#CCDEBUG= -g" "CCDEBUG= -g"
     fi
+  ''
+  # As on macOS, __register_frame is the one of LLVM's libunwind, which takes
+  # a single FDE rather than the whole .eh_frame of libgcc. Otherwise each
+  # registration of JIT code fails with "bad fde: FDE is really a CIE".
+  # LuaJIT 2.0 does not register JIT code.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    if grep -q ERR_FRAME_JIT_OFS_REGISTER src/lj_err.c; then
+      substituteInPlace src/lj_err.c --replace-fail \
+        $'#if LJ_TARGET_OSX\n#define ERR_FRAME_JIT_OFS_REGISTER' \
+        $'#if LJ_TARGET_OSX || defined(__OHOS__)\n#define ERR_FRAME_JIT_OFS_REGISTER'
+    fi
   '';
 
   dontConfigure = true;
