@@ -241,7 +241,14 @@ stdenv.mkDerivation (finalAttrs: {
                        '("/etc/mailcap" system) ("${mailcap}/etc/mailcap" system)'
     ''
 
-    ""
+    # The HarmonyOS libc defines POSIX_CLOSE_RESTART, as musl did before it
+    # had posix_close, but has no posix_close. Use the one of Emacs. (Empty
+    # elsewhere, ending the script with a newline as before.)
+    (lib.optionalString stdenv.hostPlatform.isOHOS ''
+      substituteInPlace src/sysdep.c \
+        --replace-fail $'#ifndef POSIX_CLOSE_RESTART\n# define POSIX_CLOSE_RESTART 1' \
+          $'#undef POSIX_CLOSE_RESTART\n#ifndef POSIX_CLOSE_RESTART\n# define POSIX_CLOSE_RESTART 1'
+    '')
   ];
 
   strictDeps = true;
