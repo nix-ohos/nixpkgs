@@ -21,6 +21,7 @@
   readline,
   woff2,
   zeromq,
+  libiconvReal,
   withSpiro ? false,
   libspiro,
   withGTK ? false,
@@ -118,7 +119,10 @@ stdenv.mkDerivation (finalAttrs: {
     gtkmm3
     cairo
     pango
-  ];
+  ]
+  # The iconv of the HarmonyOS libc has no Mac Roman, without which fontforge
+  # aborts when it writes a font.
+  ++ lib.optional stdenv.hostPlatform.isOHOS libiconvReal;
 
   cmakeFlags = [
     "-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON"
