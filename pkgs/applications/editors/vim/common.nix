@@ -27,6 +27,11 @@ rec {
   postPatch = ''
     substituteInPlace runtime/ftplugin/man.vim \
       --replace "/usr/bin/man " "man "
+  ''
+  # The viminfo file in the home directory would not be writable after the
+  # first run.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    patch -p1 < ${./ohos-hmdfs-viminfo.patch}
   '';
 
   # man page moving is done in postFixup instead of postInstall otherwise fixupPhase moves it right back where it was
