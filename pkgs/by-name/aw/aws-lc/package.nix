@@ -54,7 +54,8 @@ stdenv.mkDerivation (finalAttrs: {
   patches = [
     ./fix-dynamic-loading-test.patch
     ./fix-openssl-shim-symlinks.patch
-  ];
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [ ./ohos-tmpfile-test.patch ];
 
   __structuredAttrs = true;
   strictDeps = true;

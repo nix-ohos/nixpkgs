@@ -1,0 +1,34 @@
+--- a/crypto/test/test_util.cc
++++ b/crypto/test/test_util.cc
+@@ -460,7 +460,18 @@
+ }
+ 
+ FILE* createRawTempFILE() {
++#if defined(__OHOS__)
++  // tmpfile() uses /tmp, which apps cannot write to on HarmonyOS.
++  char filename[PATH_MAX];
++  if (createTempFILEpath(filename) == 0) {
++    return nullptr;
++  }
++  FILE *file = fopen(filename, "w+b");
++  unlink(filename);
++  return file;
++#else
+   return tmpfile();
++#endif
+ }
+ #endif
+ 
+--- a/crypto/console/console_test.cc
++++ b/crypto/console/console_test.cc
+@@ -102,8 +102,8 @@
+     fclose(stdin_file);
+     fclose(stderr_file);
+ 
+-    stdin_file = tmpfile();
+-    stderr_file = tmpfile();
++    stdin_file = createRawTempFILE();
++    stderr_file = createRawTempFILE();
+     ASSERT_TRUE(stdin_file != nullptr);
+     ASSERT_TRUE(stderr_file != nullptr);
+ 
