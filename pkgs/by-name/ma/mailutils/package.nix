@@ -117,7 +117,10 @@ stdenv.mkDerivation (finalAttrs: {
     "DEFAULT_CUPS_CONFDIR=${mailcap}/etc" # provides mime.types to mimeview
   ]
   ++ lib.optional (!pythonSupport) "--without-python"
-  ++ lib.optional (!guileSupport) "--without-guile";
+  ++ lib.optional (!guileSupport) "--without-guile"
+  # The HarmonyOS libc has a <shadow.h> with struct spwd but none of the
+  # shadow password functions, and the system has no shadow password file.
+  ++ lib.optional stdenv.hostPlatform.isOHOS "ac_cv_header_shadow_h=no";
 
   nativeCheckInputs = [
     dejagnu
