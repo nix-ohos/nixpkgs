@@ -199,6 +199,14 @@ stdenv.mkDerivation rec {
     rm -f tests/t0100-insert-tests.sh
     rm -f tests/t0300-reencryption.sh
     rm -f tests/t0400-grep.sh
+  ''
+  # Without a sandbox, the build directory has a long path, and the socket of
+  # gpg-agent in tests/gnupg exceeds the 108 bytes of a socket address. Use a
+  # copy at the top of the build directory.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    cp -r tests/gnupg "$NIX_BUILD_TOP/gnupg"
+    substituteInPlace tests/setup.sh \
+      --replace-fail 'export GNUPGHOME="$TEST_HOME/gnupg/"' 'export GNUPGHOME="$NIX_BUILD_TOP/gnupg/"'
   '';
 
   doCheck = false;
