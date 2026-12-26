@@ -61,7 +61,10 @@ stdenv.mkDerivation (finalAttrs: {
     # A (longer) patch addressing the failure posted upstream at:
     # https://github.com/jemalloc/jemalloc/pull/2954
     ./skip-extent-test-with-prof-active.patch
-  ];
+  ]
+  # Configure treated HarmonyOS as glibc Linux: jemalloc did not compile, kept
+  # its thread data in emulated TLS (crashes when threads exit) and used sbrk.
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [ ./ohos-musl.patch ];
 
   nativeBuildInputs = [
     autoreconfHook
