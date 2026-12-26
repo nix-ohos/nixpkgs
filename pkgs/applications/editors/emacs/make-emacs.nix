@@ -50,6 +50,7 @@
   makeWrapper,
   motif,
   ncurses,
+  ohos,
   nixosTests,
   pkg-config,
   sigtool,
@@ -275,7 +276,11 @@ stdenv.mkDerivation (finalAttrs: {
     autoreconfHook
   ]
   ++ lib.optionals (withPgtk || withX && (withGTK3 || withXwidgets)) [ wrapGAppsHook3 ]
-  ++ lib.optionals stdenv.hostPlatform.isDarwin [ sigtool ];
+  ++ lib.optionals stdenv.hostPlatform.isDarwin [ sigtool ]
+  # postInstall runs $out/bin/emacs to compile site-start.el.
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   buildInputs = [
     gnutls
