@@ -262,12 +262,18 @@ stdenv.mkDerivation (finalAttrs: {
   ];
 
   env = {
-    NIX_CFLAGS_COMPILE = toString [
-      "-Wno-error=nonnull"
-      # Default for release buildtype but passed manually because
-      # we're using plain
-      "-DG_DISABLE_CAST_CHECKS"
-    ];
+    NIX_CFLAGS_COMPILE = toString (
+      [
+        "-Wno-error=nonnull"
+        # Default for release buildtype but passed manually because
+        # we're using plain
+        "-DG_DISABLE_CAST_CHECKS"
+      ]
+      # The fortified strlen of the HarmonyOS libc is an inline function, so
+      # strlen ("literal") is no constant there and the tests that build with
+      # -Werror -Wsign-conversion fail.
+      ++ lib.optional stdenv.hostPlatform.isOHOS "-Wno-error=sign-conversion"
+    );
     DETERMINISTIC_BUILD = 1;
   };
 
