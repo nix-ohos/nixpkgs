@@ -7,6 +7,7 @@
   installShellFiles,
   versionCheckHook,
   makeWrapper,
+  ohos,
   # HarmonyOS does not let apps use FUSE.
   enableCmount ? !stdenv.hostPlatform.isOHOS,
   fuse3,
@@ -38,7 +39,11 @@ buildGoModule (finalAttrs: {
   nativeBuildInputs = [
     installShellFiles
     makeWrapper
-  ];
+  ]
+  # postInstall runs $out/bin/rclone to generate shell completions.
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   buildInputs = lib.optional enableCmount (
     # cgofuse uses the fuse2 header locations on darwin
