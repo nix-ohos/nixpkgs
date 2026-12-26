@@ -35,6 +35,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   cargoHash = "sha256-nmUByTBYI4dzj+ohszZ3x8jOb5yacMInAPnP5Fn2zOA=";
 
+  # Without this uv rejects every Python interpreter on HarmonyOS: it cannot run
+  # the libc loader there, and wheels for glibc or musl would not load.
+  ${if stdenv.hostPlatform.isOHOS then "patches" else null} = [ ./ohos-generic-linux.patch ];
+
   buildInputs = [
     aws-lc
     rust-jemalloc-sys
