@@ -88,6 +88,10 @@ stdenv.mkDerivation (finalAttrs: {
       "-Wno-error=incompatible-pointer-types"
     ]
     ++ lib.optional stdenv.hostPlatform.isi686 "-msse2 -mfpmath=sse"
+    # On HarmonyOS the libc's <iconv.h>, from glib and libxml2, comes before
+    # the one of GNU libiconv (see buildInputs) on the include path. Put GNU
+    # libiconv first: clang ignores -I for a directory also given as -isystem.
+    ++ lib.optional stdenv.hostPlatform.isOHOS "-isystem ${lib.getDev libiconvReal}/include"
   );
 
   strictDeps = true;
