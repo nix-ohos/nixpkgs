@@ -1,0 +1,10 @@
+--- a/tests/test-dns.lua
++++ b/tests/test-dns.lua
+@@ -8,6 +8,7 @@
+       or err == "EAI_NONAME"  -- IRIX returns this for "https"
+       or err == "EAI_SERVICE" -- Solaris returns this for "http"/"https"
+       or err == "EAI_NODATA"  -- AIX returns this for "https"
++      or err == "EINVAL"      -- HarmonyOS returns this for "inet6" without IPv6
+   end
+ 
+   test("Get all local http addresses", function (print, p, expect, uv)

@@ -38,6 +38,11 @@ buildLuarocksPackage rec {
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
     # Fails with "Uncaught Error: ./tests/test-udp.lua:261: EHOSTUNREACH"
     ./disable-failing-darwin-tests.patch
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # Without IPv6 connectivity, getaddrinfo for AF_INET6 fails with
+    # EAI_SYSTEM and EINVAL, which the tests do not accept as being offline.
+    ./ohos-dns-tests.patch
   ];
 
   buildInputs = [ libuv ];
