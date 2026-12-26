@@ -219,6 +219,14 @@ let
           postPatch = ''
             sed -i configure.ac -e '/config.guess/d'
             cp --remove-destination ${autoconf}/share/autoconf/build-aux/config.{guess,sub} tool/
+          ''
+          # objcopy localizes symbols of libruby after the linker has signed it,
+          # which invalidates the signature. Sign it again, as POSTLINK does with
+          # codesign on macOS; binary-sign-tool replaces only a removed one.
+          + lib.optionalString stdenv.hostPlatform.isOHOS ''
+            substituteInPlace template/Makefile.in \
+              --replace-fail $'\t\t$(Q) $(POSTLINK)\n\t\t@-$(MINIRUBY) -e \'so, *aliases' \
+                $'\t\t$(Q) $(OBJCOPY) --remove-section=.codesign $@\n\t\t$(Q) binary-sign-tool sign -inFile $@ -outFile $@ -selfSign 1 > /dev/null\n\t\t$(Q) $(POSTLINK)\n\t\t@-$(MINIRUBY) -e \'so, *aliases'
           '';
 
           configureFlags = [
