@@ -15,6 +15,7 @@
   libffi,
   python3,
   cctools,
+  pax-utils,
   cairo,
   gnome,
   replaceVars,
@@ -78,6 +79,14 @@ stdenv.mkDerivation (finalAttrs: {
       CAIRO_SHARED_LIBRARY = null;
     })
   ];
+
+  # HarmonyOS has no ldd, and its dynamic linker cannot be run as a program:
+  # list the libraries with lddtree, which reads the ELF files instead.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace giscanner/shlibs.py \
+      --replace-fail "args.extend(['ldd', binary.args[0]])" \
+        "args.extend(['${lib.getExe' pax-utils "lddtree"}', binary.args[0]])"
+  '';
 
   strictDeps = true;
 
