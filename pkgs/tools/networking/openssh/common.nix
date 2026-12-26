@@ -88,6 +88,8 @@ stdenv.mkDerivation (finalAttrs: {
   # HarmonyOS has no passwd entry for the user that a terminal app runs as, so
   # ssh would stop with "No user exists for uid". Fall back to the environment.
   ++ lib.optional stdenv.hostPlatform.isOHOS ./ohos-passwd.patch
+  # ~/.ssh/config would be refused as having a bad owner or permissions.
+  ++ lib.optional stdenv.hostPlatform.isOHOS ./ohos-hmdfs-config.patch
   ++ extraPatches;
 
   postPatch =
