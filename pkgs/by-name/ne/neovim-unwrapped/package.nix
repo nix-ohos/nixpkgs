@@ -121,7 +121,10 @@ stdenv.mkDerivation (
       # necessary so that nix can handle `UpdateRemotePlugins` for the plugins
       # it installs. See https://github.com/neovim/neovim/issues/9413.
       ./system_rplugin_manifest.patch
-    ];
+    ]
+    # The ShaDa file in the home directory would not be writable after the
+    # first run.
+    ++ lib.optionals stdenv.hostPlatform.isOHOS [ ./ohos-hmdfs-shada.patch ];
 
     inherit lua;
     treesitter-parsers =
