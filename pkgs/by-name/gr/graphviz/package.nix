@@ -21,6 +21,7 @@
   bison,
   libxrender,
   python3,
+  ohos,
   withXorg ? true,
   withQuartz ? stdenv.hostPlatform.isDarwin,
 
@@ -56,7 +57,11 @@ stdenv.mkDerivation (finalAttrs: {
     python3
     bison
     flex
-  ];
+  ]
+  # The install phase runs `dot -c`.
+  ++ optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   buildInputs = [
     libpng
