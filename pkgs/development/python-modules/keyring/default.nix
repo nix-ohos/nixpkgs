@@ -46,7 +46,8 @@ buildPythonPackage rec {
     jaraco-context
     jaraco-functools
   ]
-  ++ lib.optionals stdenv.hostPlatform.isLinux [
+  # sys.platform is "linux" on HarmonyOS too.
+  ++ lib.optionals (stdenv.hostPlatform.isLinux || stdenv.hostPlatform.isOHOS) [
     jeepney
     secretstorage
   ]
