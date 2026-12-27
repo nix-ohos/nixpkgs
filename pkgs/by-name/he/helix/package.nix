@@ -1,5 +1,7 @@
 {
   lib,
+  stdenv,
+  ohos,
   symlinkJoin,
   runCommand,
   makeBinaryWrapper,
@@ -99,12 +101,23 @@ let
   # See here: https://github.com/helix-editor/helix/pull/14982
   # Switch to `stdenv.hostPlatform.extensions.sharedLibrary` once the fix above reaches the next release
 
-  grammarsFarm = runCommand "helix-grammars" { } (
-    lib.concatMapAttrsStringSep "\n" (_: grammar: ''
-      install -D ${grammar}/parser $out/${grammar.language}.so
-      ${lib.getExe removeReferencesTo} -t ${grammar} $out/${grammar.language}.so
-    '') helixTreeSitterGrammars
-  );
+  # Removing the references changes the parsers, so HarmonyOS needs them signed
+  # again before it loads them.
+  grammarsFarm =
+    runCommand "helix-grammars"
+      (lib.optionalAttrs stdenv.hostPlatform.isOHOS { nativeBuildInputs = [ ohos.signHook ]; })
+      (
+        lib.concatMapAttrsStringSep "\n" (
+          _: grammar:
+          ''
+            install -D ${grammar}/parser $out/${grammar.language}.so
+            ${lib.getExe removeReferencesTo} -t ${grammar} $out/${grammar.language}.so
+          ''
+          + lib.optionalString stdenv.hostPlatform.isOHOS ''
+            ohosSignElf $out/${grammar.language}.so
+          ''
+        ) helixTreeSitterGrammars
+      );
 
   lockedGrammarsCount = lib.length (lib.attrNames lockedGrammars);
 

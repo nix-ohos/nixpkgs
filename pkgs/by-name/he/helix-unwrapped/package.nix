@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   rustPlatform,
   fetchFromGitHub,
   runCommand,
@@ -73,6 +74,9 @@ rustPlatform.buildRustPackage (
       versionCheckHook
     ];
     versionCheckProgram = "${placeholder "out"}/bin/hx";
+    # Without HOME, helix looks up the home directory in passwd, which has no
+    # entry for HarmonyOS apps.
+    ${if stdenv.hostPlatform.isOHOS then "versionCheckKeepEnvironment" else null} = [ "HOME" ];
     doInstallCheck = true;
 
     meta = {
