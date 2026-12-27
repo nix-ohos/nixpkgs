@@ -10,6 +10,7 @@
   cmake,
   xclip,
   nix-update-script,
+  zlib,
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
@@ -35,6 +36,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
     libgit2
   ]
   ++ lib.optional stdenv.hostPlatform.isLinux xclip
+  # libssh2-sys compiles its bundled libssh2 with zlib.h.
+  ++ lib.optional stdenv.hostPlatform.isOHOS zlib
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
     libiconv
   ];
