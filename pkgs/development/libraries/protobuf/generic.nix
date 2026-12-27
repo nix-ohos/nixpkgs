@@ -139,6 +139,12 @@ stdenv.mkDerivation (finalAttrs: {
     # Fix gcc15 build failures due to missing <cstring>
     + lib.optionalString ((lib.versions.major version) == "25") ''
       sed -i '1i #include <cstring>' third_party/utf8_range/utf8_validity.cc
+    ''
+    # The HarmonyOS libc defines POSIX_CLOSE_RESTART but has no posix_close.
+    + lib.optionalString (stdenv.hostPlatform.isOHOS && lib.versionAtLeast version "35") ''
+      substituteInPlace src/google/protobuf/io/zero_copy_stream_impl.cc \
+        --replace-fail '#if defined(POSIX_CLOSE_RESTART)' \
+          '#if defined(POSIX_CLOSE_RESTART) && !defined(__OHOS__)'
     '';
 
   preHook = ''
