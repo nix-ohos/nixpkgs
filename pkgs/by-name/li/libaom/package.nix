@@ -51,8 +51,9 @@ stdenv.mkDerivation (finalAttrs: {
       # https://github.com/llvm/llvm-project/pull/122361
       NIX_CFLAGS_COMPILE = "-D_XOPEN_SOURCE=700";
     }
-    // lib.optionalAttrs stdenv.hostPlatform.isLinux {
+    // lib.optionalAttrs (stdenv.hostPlatform.isLinux || stdenv.hostPlatform.isOHOS) {
       # _POSIX_C_SOURCE breaks system headers on Darwin; it's required on musl
+      # and on the musl-based HarmonyOS libc
       NIX_CFLAGS_COMPILE = "-D_POSIX_C_SOURCE=200112L";
     };
 
