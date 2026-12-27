@@ -95,8 +95,12 @@ stdenv.mkDerivation rec {
       --replace-fail '"$os" = "FreeBSD" ]' '"$os" = "FreeBSD" -o "$os" = "HarmonyOS" ]'
     # The fallback tar writer stores ids as 7 octal digits, too few for app
     # uids; GNU tar, which the misspelt check never finds, stores them whole.
+    # GNU tar only clamps newer times, so the image must not take its times
+    # from SOURCE_DATE_EPOCH.
     substituteInPlace tests/m_rootgnutar/script \
-      --replace-fail 'type ztar' 'type tar'
+      --replace-fail 'type ztar' 'type tar' \
+      --replace-fail 'test_description="create fs image from GNU tarball"' \
+                     'test_description="create fs image from GNU tarball"; unset SOURCE_DATE_EPOCH'
   '';
 
   nativeCheckInputs = [ buildPackages.perl ];
