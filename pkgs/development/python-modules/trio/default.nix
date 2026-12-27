@@ -100,6 +100,7 @@ buildPythonPackage (finalAttrs: {
     # process, which signal.getsignal() reports as None and Python cannot
     # restore.
     "src/trio/_tests/test_signals.py::test_open_signal_receiver"
+    "src/trio/_tests/test_signals.py::test_catch_signals_race_condition_on_exit"
     # pthread_setname_np() rejects an empty name.
     "src/trio/_tests/test_threads.py::test_named_thread_os"
     # HarmonyOS apps cannot open /.
