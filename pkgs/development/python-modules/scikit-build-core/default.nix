@@ -77,8 +77,13 @@ buildPythonPackage (finalAttrs: {
     # wheel tags generated with wrong system name/version
     "test_wheel_tag"
   ]
-  # Checks the defaults, which the environment below changes.
-  ++ lib.optional stdenv.hostPlatform.isOHOS "test_skbuild_settings_default";
+  # Check the install.strip setting, which the environment below changes.
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    "test_skbuild_settings_config_settings"
+    "test_skbuild_settings_default"
+    "test_skbuild_settings_min_version_defaults_strip"
+    "test_skbuild_settings_pyproject_toml"
+  ];
 
   # Stripping the installed modules drops the signature that the HarmonyOS
   # linker wrapper adds, and the tests then cannot load them.
