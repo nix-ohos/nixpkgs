@@ -81,6 +81,13 @@ stdenv.mkDerivation rec {
     "--enable-relative-symlinks"
   ];
 
+  # HarmonyOS apps cannot write /tmp, where tmpfile() creates its file; the
+  # bad block lists fit in memory.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace lib/ext2fs/tst_badblocks.c \
+      --replace-fail 'f = tmpfile();' 'f = fmemopen(NULL, 65536, "w+");'
+  '';
+
   nativeCheckInputs = [ buildPackages.perl ];
   doCheck = true;
 
