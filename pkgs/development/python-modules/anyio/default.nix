@@ -126,7 +126,34 @@ buildPythonPackage rec {
   disabledTestPaths = [
     # lots of DNS lookups
     "tests/test_sockets.py"
-  ];
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS (
+    [
+      # CPython's Path.copy() gives up when FICLONE fails with ENOTTY.
+      "tests/test_fileio.py::TestPath::test_copy"
+      # The build user has no passwd or group entry.
+      "tests/test_fileio.py::TestPath::test_group"
+      "tests/test_fileio.py::TestPath::test_owner"
+      # No hard links.
+      "tests/test_fileio.py::TestPath::test_hardlink_to"
+      # Apps cannot open the block devices.
+      "tests/test_fileio.py::TestPath::test_is_block_device"
+      # The socket path in the long build directory exceeds sun_path.
+      "tests/test_fileio.py::TestPath::test_is_socket"
+    ]
+    # The seccomp filter kills setreuid and setregid, which subprocess uses
+    # for its user and group arguments.
+    ++ lib.concatMap
+      (backend: [
+        "tests/test_subprocesses.py::test_user_group_arguments[${backend}-user0]"
+        "tests/test_subprocesses.py::test_user_group_arguments[${backend}-user1]"
+      ])
+      [
+        "asyncio"
+        "asyncio+eager"
+        "trio"
+      ]
+  );
 
   __darwinAllowLocalNetworking = true;
 
