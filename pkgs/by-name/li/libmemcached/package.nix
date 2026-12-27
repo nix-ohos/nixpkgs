@@ -32,6 +32,12 @@ stdenv.mkDerivation (finalAttrs: {
     })
   ];
 
+  # HarmonyOS apps cannot write /tmp, where the tests put their sockets.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace test/lib/random.hpp \
+      --replace-fail '"/tmp/libmc."' "\"$TMPDIR/libmc.\""
+  '';
+
   nativeBuildInputs = [
     bison
     cmake
