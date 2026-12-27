@@ -6,6 +6,7 @@
   installShellFiles,
   versionCheckHook,
   writableTmpDirAsHomeHook,
+  ohos,
 }:
 
 buildGoModule (finalAttrs: {
@@ -23,7 +24,10 @@ buildGoModule (finalAttrs: {
 
   ldflags = [ "-s" ];
 
-  nativeBuildInputs = [ installShellFiles ];
+  nativeBuildInputs = [ installShellFiles ]
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   postInstall = lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
     installShellCompletion --cmd fx \
