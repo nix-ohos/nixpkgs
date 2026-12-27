@@ -56,13 +56,21 @@ stdenv.mkDerivation (finalAttrs: {
     readline
     ncurses
   ]
-  ++ lib.optional stdenv.hostPlatform.isMusl musl-fts
+  # Like musl, the HarmonyOS libc has no fts.
+  ++ lib.optional (stdenv.hostPlatform.isMusl || stdenv.hostPlatform.isOHOS) musl-fts
   ++ lib.optional withPcre pcre2;
 
-  env = lib.optionalAttrs stdenv.hostPlatform.isMusl {
+  env = lib.optionalAttrs (stdenv.hostPlatform.isMusl || stdenv.hostPlatform.isOHOS) {
     NIX_CFLAGS_COMPILE = "-I${musl-fts}/include";
     NIX_LDFLAGS = "-lfts";
   };
+
+  # The HarmonyOS libc has no pthread_setaffinity_np; skip pinning the disk
+  # usage threads, as on Termux.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace src/nnn.c \
+      --replace-fail '#ifndef __TERMUX__' '#if !defined(__TERMUX__) && !defined(__OHOS__)'
+  '';
 
   makeFlags = [
     "PREFIX=$(out)"
