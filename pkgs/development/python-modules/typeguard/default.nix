@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   buildPythonPackage,
   fetchPypi,
   setuptools,
@@ -41,7 +42,8 @@ buildPythonPackage rec {
     typing-extensions
   ];
 
-  env.LC_ALL = "en_US.utf-8";
+  # The HarmonyOS libc accepts the codeset only as UTF-8.
+  env.LC_ALL = if stdenv.hostPlatform.isOHOS then "en_US.UTF-8" else "en_US.utf-8";
 
   nativeCheckInputs = [
     mypy
