@@ -178,6 +178,41 @@ buildPythonPackage (finalAttrs: {
     "test_validate_transcendentals"
   ];
 
+  ${if stdenv.hostPlatform.isOHOS then "disabledTestPaths" else null} =
+    let
+      tests = "${python.sitePackages}/numpy/_core/tests";
+      casting = "${tests}/test_casting_floatingpoint_errors.py::test_floatingpoint_errors_casting";
+      integers = lib.stringToCharacters "bBhHiIlLnNpPqQ";
+    in
+    [
+      # Like musl's, the libc's frexp() leaves the exponent unset for NaN and
+      # infinities; numpy expects that failure only where it detects musl
+      # (https://github.com/numpy/numpy/issues/23049).
+      "${tests}/test_umath.py::TestFRExp::test_frexp"
+      # long double arithmetic is compiler-rt's software floating point,
+      # which sets no floating-point exception flags.
+      "${tests}/test_multiarray.py::TestMethods::test_dot_errstate[longdouble]"
+      "${tests}/test_numeric.py::TestFloatExceptions::test_floating_exceptions[g]"
+      "${tests}/test_numeric.py::TestFloatExceptions::test_floating_exceptions[G]"
+      "${tests}/test_umath.py::TestDivision::test_floor_division_errors[g]"
+      "${tests}/test_umath.py::TestRemainder::test_float_divmod_errors[g]"
+      "${tests}/test_umath.py::TestRemainder::test_float_remainder_errors[fmod-g]"
+      "${tests}/test_umath.py::TestRemainder::test_float_remainder_errors[remainder-g]"
+      "${tests}/test_umath.py::TestSpecialFloats::test_log_values"
+      "${tests}/test_umath.py::TestSpecialFloats::test_reciprocal_values"
+      "${casting}[longdouble-to-c8]"
+      "${casting}[longdouble-to-f2_1]"
+      "${casting}[longdouble-to-f8]"
+    ]
+    ++ lib.concatMap (value: map (int: "${casting}[${value}-to-${int}3]") integers) [
+      "inf"
+      "nan"
+    ]
+    ++ lib.concatMap (value: map (int: "${casting}[(${value}+0j)-to-${int}2]") integers) [
+      "inf"
+      "nan"
+    ];
+
   passthru = {
     # just for backwards compatibility
     blas = blas.provider;
