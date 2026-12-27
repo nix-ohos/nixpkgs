@@ -79,6 +79,13 @@ let
       MACOSX_DEPLOYMENT_TARGET = "11.0";
     };
 
+    aarch64-ohos = {
+      BINARY = 64;
+      TARGET = setTarget "ARMV8";
+      DYNAMIC_ARCH = setDynamicArch (stdenv.buildPlatform.canExecute stdenv.hostPlatform);
+      USE_OPENMP = false;
+    };
+
     aarch64-linux = {
       BINARY = 64;
       TARGET = setTarget "ARMV8";
@@ -201,7 +208,8 @@ stdenv.mkDerivation (finalAttrs: {
       revert = true;
       hash = "sha256-EccgzxgyfAjVbV+HPemGHmzkRe0kpixu3eS3BZWr0g4=";
     })
-  ];
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [ ./ohos-affinity.patch ];
 
   inherit blas64;
 
@@ -237,8 +245,9 @@ stdenv.mkDerivation (finalAttrs: {
 
   buildInputs = lib.optional (stdenv.cc.isClang && config.USE_OPENMP) openmp;
 
-  depsBuildBuild = [
-    buildPackages.gfortran
+  # GCC, and so gfortran, has no HarmonyOS target; LAPACK is built from its C
+  # translation there.
+  depsBuildBuild = lib.optional (!stdenv.hostPlatform.isOHOS) buildPackages.gfortran ++ [
     buildPackages.stdenv.cc
   ];
 
@@ -253,7 +262,17 @@ stdenv.mkDerivation (finalAttrs: {
     (lib.cmakeBool "NO_SUFFIX64" true)
     (lib.cmakeBool "BUILD_STATIC_LIBS" enableStatic)
     (lib.cmakeBool "BUILD_SHARED_LIBS" enableShared)
-    (lib.cmakeFeature "CMAKE_Fortran_COMPILER" "${stdenv.cc.targetPrefix}gfortran")
+  ]
+  ++ (
+    if stdenv.hostPlatform.isOHOS then
+      [
+        (lib.cmakeBool "NOFORTRAN" true)
+        (lib.cmakeBool "C_LAPACK" true)
+      ]
+    else
+      [ (lib.cmakeFeature "CMAKE_Fortran_COMPILER" "${stdenv.cc.targetPrefix}gfortran") ]
+  )
+  ++ [
     # Disable the LAPACK test suite which is very slow and isn't part of the make test target
     # Somewhat confusingly this overall-sounding flag turns off only the LAPACK tests
     (lib.cmakeBool "BUILD_TESTING" false)

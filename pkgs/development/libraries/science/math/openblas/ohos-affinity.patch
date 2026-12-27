@@ -1,0 +1,28 @@
+--- a/driver/others/blas_server.c
++++ b/driver/others/blas_server.c
+@@ -358,7 +358,12 @@
+       ? pthread_self()
+       : blas_threads[thread_idx];
+ 
++#ifdef __OHOS__
++  /* The HarmonyOS libc has no pthread_setaffinity_np. */
++  return sched_setaffinity(pthread_gettid_np(thread), cpusetsize, cpu_set);
++#else
+   return pthread_setaffinity_np(thread, cpusetsize, cpu_set);
++#endif
+ }
+ int openblas_getaffinity(int thread_idx, size_t cpusetsize, cpu_set_t* cpu_set) {
+   const int active_threads = openblas_get_num_threads();
+@@ -372,7 +377,12 @@
+       ? pthread_self()
+       : blas_threads[thread_idx];
+ 
++#ifdef __OHOS__
++  /* The HarmonyOS libc has no pthread_getaffinity_np. */
++  return sched_getaffinity(pthread_gettid_np(thread), cpusetsize, cpu_set);
++#else
+   return pthread_getaffinity_np(thread, cpusetsize, cpu_set);
++#endif
+ }
+ #endif
+ 
