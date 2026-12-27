@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   buildPythonPackage,
   fetchPypi,
   more-itertools,
@@ -36,6 +37,13 @@ buildPythonPackage rec {
     # creates a file, checks when it was last accessed/modified
     # AssertionError: assert 1650036414.0 == 1650036414.960688
     "test_utime"
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # HarmonyOS apps have no passwd or group entry and may not hard link files.
+    "test_chown"
+    "test_group"
+    "test_hardlink_to"
+    "test_link"
   ];
 
   pythonImportsCheck = [ "path" ];
