@@ -95,7 +95,10 @@ buildPythonPackage (finalAttrs: {
 
   build-system = [
     cython
-    gfortran
+  ]
+  # Only some f2py tests use a Fortran compiler; HarmonyOS has none.
+  ++ lib.optional (!stdenv.hostPlatform.isOHOS) gfortran
+  ++ [
     meson-python
     pkg-config
   ]
