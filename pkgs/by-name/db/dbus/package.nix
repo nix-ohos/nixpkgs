@@ -158,6 +158,13 @@ stdenv.mkDerivation (finalAttrs: {
       --replace-fail 'DBUS_BINDIR "/dbus-launch"' "\"$lib/bin/dbus-launch\""
     substituteInPlace ./tools/dbus-launch.c \
       --replace-fail 'DBUS_DAEMONDIR"/dbus-daemon"' '"/run/current-system/sw/bin/dbus-daemon"'
+  ''
+  # HarmonyOS's seccomp filter kills processes that call close_range, which
+  # its libc does not wrap; close the descriptors one by one instead.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace dbus/dbus-sysdeps-unix.c \
+      --replace-fail 'defined(__NR_close_range) && !defined(HAVE_CLOSE_RANGE)' \
+                     'defined(__NR_close_range) && !defined(HAVE_CLOSE_RANGE) && !defined(__OHOS__)'
   '';
 
   postInstall = lib.optionalString stdenv.hostPlatform.isDarwin ''
