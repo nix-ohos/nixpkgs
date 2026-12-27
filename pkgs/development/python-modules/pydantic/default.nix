@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   buildPythonPackage,
   fetchFromGitHub,
   fetchpatch,
@@ -87,6 +88,10 @@ buildPythonPackage rec {
 
     # avoid cyclic dependency
     "tests/test_docs.py"
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # The socket path in the long build directory exceeds sun_path.
+    "tests/test_types.py::test_socket_exists"
   ];
 
   pythonImportsCheck = [ "pydantic" ];
