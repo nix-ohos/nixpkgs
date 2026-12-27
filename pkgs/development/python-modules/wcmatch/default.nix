@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   buildPythonPackage,
   fetchPypi,
   hatchling,
@@ -27,7 +28,11 @@ buildPythonPackage rec {
     export HOME=$(mktemp -d)
   '';
 
-  disabledTests = [ "TestTilde" ];
+  disabledTests = [
+    "TestTilde"
+  ]
+  # HarmonyOS apps cannot list /.
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [ "test_root_unix" ];
 
   pythonImportsCheck = [ "wcmatch" ];
 
