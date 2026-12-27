@@ -93,6 +93,13 @@ buildPythonPackage (finalAttrs: {
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
     # FileNotFoundError: [Errno 2] No such file or directory: 'pbpaste'
     "test_clipboard_get"
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # HarmonyOS apps may not hard link files, so these links end up as copies.
+    "test_link_successful"
+    "test_link_into_dir"
+    "test_link_target_exists"
+    "test_link_twice"
   ];
 
   passthru.tests = {
