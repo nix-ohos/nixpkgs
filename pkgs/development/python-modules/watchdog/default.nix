@@ -63,6 +63,16 @@ buildPythonPackage rec {
     "tests/test_fsevents.py::test_add_watch_twice"
     # gets stuck
     "tests/test_fsevents.py::test_converting_cfstring_to_pyunicode"
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # HarmonyOS's inotify reports IN_ATTRIB before IN_CREATE for a new file
+    # or directory, so a modified event comes before the created one.
+    "tests/test_emitter.py::test_create"
+    "tests/test_emitter.py::test_fast_subdirectory_creation_deletion"
+    "tests/test_emitter.py::test_file_lifecyle"
+    "tests/test_emitter.py::test_recursive_off"
+    "tests/test_emitter.py::test_recursive_on"
+    "tests/test_emitter.py::test_renaming_top_level_directory"
   ];
 
   pythonImportsCheck = [ "watchdog" ];
