@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   buildPythonPackage,
   fetchFromGitHub,
   setuptools,
@@ -38,6 +39,9 @@ buildPythonPackage rec {
     anyio
     typing-extensions
   ];
+
+  # The tests run whoami, and the build user has no passwd entry.
+  ${if stdenv.hostPlatform.isOHOS then "disabledTests" else null} = [ "test_encoding" ];
 
   meta = {
     description = "Plugin to fake subprocess for pytest";
