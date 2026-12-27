@@ -66,9 +66,17 @@ buildNodejs {
     ++ lib.optionals stdenv.hostPlatform.isOHOS [
       # Node uses its own copy of libuv on HarmonyOS. Fall back to fstat for
       # sockets, on which the kernel fails statx with EBADF, and to chmod when
-      # fchmod fails on a socket, and describe the current user from the
-      # environment, since apps have no passwd entry.
+      # fchmod fails on a socket, describe the current user from the
+      # environment, since apps have no passwd entry, and detect disconnects
+      # for uv_poll from EPOLLHUP or a peek at the socket, since the kernel
+      # never reports EPOLLRDHUP.
       ./ohos-libuv.patch
+      # With libc++ 21, V8's std::hash for every type it can hash replaces
+      # std::hash<int> only in the files that include it, so unordered
+      # containers of ints lose their entries (the inspector's, for one).
+      # Darwin is pinned to libc++ 20 above, likely for the same reason;
+      # HarmonyOS has only libc++ 21.
+      ./v8-libcxx21-std-hash.patch
       # The fortified umask of the HarmonyOS libc aborts on bits above 0777.
       ./ohos-umask.patch
     ];

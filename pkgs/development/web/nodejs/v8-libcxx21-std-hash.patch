@@ -1,0 +1,18 @@
+--- a/deps/v8/src/base/hashing.h
++++ b/deps/v8/src/base/hashing.h
+@@ -361,9 +361,14 @@
+ }  // namespace v8::base
+ 
+ // Also define std::hash for all classes that can be hashed via v8::base::hash.
++// Not for arithmetic and enum types: since LLVM 21, libc++ defines std::hash
++// for them with its primary template instead of explicit specializations, so
++// this one would replace std::hash<int> only where this header is included,
++// and code instantiated in both kinds of files would disagree on the hash.
+ namespace std {
+ template <typename T>
+-  requires requires { typename v8::base::hash<T>; }
++  requires(!std::is_arithmetic_v<T> && !std::is_enum_v<T> &&
++           requires { typename v8::base::hash<T>; })
+ struct hash<T> : v8::base::hash<T> {};
+ 
+ }  // namespace std

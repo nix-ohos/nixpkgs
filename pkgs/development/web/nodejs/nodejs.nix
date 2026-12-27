@@ -431,6 +431,7 @@ let
               "test-permission-fs-symlink-target-write"
               "test-trace-events-fs-async.js"
               "test-trace-events-fs-sync.js"
+              "test-wasi-symlinks"
               # The kernel doubles socket buffer sizes as Linux does, but the
               # tests expect that only when process.platform is linux.
               "test-dgram-bind-fd"

@@ -95,3 +95,32 @@ index eb03a47..9062a94 100644
        return UV__ERR(errno);
  
    /* Fall back to chmod. */
+--- a/deps/uv/src/unix/poll.c
++++ b/deps/uv/src/unix/poll.c
+@@ -59,6 +59,26 @@
+     pevents |= UV_WRITABLE;
+   if (events & UV__POLLRDHUP)
+     pevents |= UV_DISCONNECT;
++#ifdef __OHOS__
++  /* The HarmonyOS kernel never reports EPOLLRDHUP. Take EPOLLHUP as a
++   * disconnect, and peek at a readable stream socket to see whether the peer
++   * has shut down its side. */
++  if ((w->pevents & UV__POLLRDHUP) && !(pevents & UV_DISCONNECT)) {
++    if (events & POLLHUP) {
++      pevents |= UV_DISCONNECT;
++    } else if (events & POLLIN) {
++      int type;
++      socklen_t len;
++      char c;
++
++      len = sizeof(type);
++      if (getsockopt(w->fd, SOL_SOCKET, SO_TYPE, &type, &len) == 0 &&
++          type == SOCK_STREAM &&
++          recv(w->fd, &c, 1, MSG_PEEK | MSG_DONTWAIT) == 0)
++        pevents |= UV_DISCONNECT;
++    }
++  }
++#endif
+ 
+   handle->poll_cb(handle, 0, pevents);
+ }
