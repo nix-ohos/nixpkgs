@@ -26,10 +26,13 @@ buildPythonPackage (finalAttrs: {
 
   pythonImportsCheck = [ "cpuinfo" ];
 
-  disabledTests = lib.optionals stdenv.hostPlatform.isDarwin [
-    # Test fails (need further investigation)
-    "test_all"
-  ];
+  disabledTests =
+    lib.optionals stdenv.hostPlatform.isDarwin [
+      # Test fails (need further investigation)
+      "test_all"
+    ]
+    # Does not know the OS name HarmonyOS.
+    ++ lib.optionals stdenv.hostPlatform.isOHOS [ "test_all" ];
 
   passthru.updateScript = nix-update-script { };
 
