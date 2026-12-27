@@ -74,6 +74,14 @@ buildPythonPackage (finalAttrs: {
 
   dontUseCmakeConfigure = true;
 
+  # Stripping a module after the link drops the signature that the HarmonyOS
+  # linker wrapper adds, so the module cannot be loaded before the fixup phase
+  # strips and signs the outputs.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace tools/pybind11Common.cmake \
+      --replace-fail '  if(CMAKE_STRIP)' '  if(FALSE)'
+  '';
+
   ninjaFlags = [
     "-C"
     "build"
