@@ -81,6 +81,14 @@ buildPythonPackage rec {
     # Broken: https://github.com/NixOS/nixpkgs/issues/160904
     "tests/test_context.py::Test_UV_Context::test_create_ssl_server_manual_connection_lost"
   ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # HarmonyOS apps cannot fstat() a pseudo-terminal.
+    "tests/test_pipes.py::Test_AIO_Pipes::test_read_pty_output"
+    # HarmonyOS gives the sockets of a datagram socketpair() an abstract
+    # address, so recvfrom() reports one where Linux reports none.
+    "tests/test_udp.py::Test_UV_UDP::test_socketpair"
+    "tests/test_udp.py::Test_AIO_UDP::test_socketpair"
+  ]
   ++ lib.optionals stdenv.hostPlatform.isRiscV64 [
     # SSL record layer failures & ConnectionResetError
     "tests/test_tcp.py::Test_AIO_TCPSSL"
