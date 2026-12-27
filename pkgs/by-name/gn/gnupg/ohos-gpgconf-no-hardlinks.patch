@@ -1,0 +1,30 @@
+--- a/tools/gpgconf-comp.c
++++ b/tools/gpgconf-comp.c
+@@ -2301,7 +2301,7 @@
+   while (arg && *arg);
+ }
+ 
+-#ifdef HAVE_W32_SYSTEM
++#if defined(HAVE_W32_SYSTEM) || defined(__OHOS__)
+ int
+ copy_file (const char *src_name, const char *dst_name)
+ {
+@@ -2408,7 +2408,8 @@
+   orig_filename = xasprintf ("%s.%s.%i.bak",
+                              dest_filename, GPGCONF_NAME, (int)getpid ());
+ 
+-#ifdef HAVE_W32_SYSTEM
++  /* HarmonyOS does not allow hard links: copy and rename as on Windows.  */
++#if defined(HAVE_W32_SYSTEM) || defined(__OHOS__)
+   res = copy_file (dest_filename, orig_filename);
+ #else
+   res = link (dest_filename, orig_filename);
+@@ -2879,7 +2880,7 @@
+             err = gnupg_rename_file (src_filename, dest_filename, NULL);
+           else
+             {
+-#ifdef HAVE_W32_SYSTEM
++#if defined(HAVE_W32_SYSTEM) || defined(__OHOS__)
+               /* We skip the unlink if we expect the file not to be
+                * there.  */
+               err = gnupg_rename_file (src_filename, dest_filename, NULL);

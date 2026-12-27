@@ -147,8 +147,12 @@ stdenv.mkDerivation (finalAttrs: {
     "0051-agent-Fix-the-regression-in-pkdecrypt-with-TPM-RSA.patch"
     "0052-dirmngr-Fix-a-call-of-calloc.patch"
   ]
-  # gpg would warn about unsafe ownership of ~/.gnupg on every run.
-  ++ lib.optionals stdenv.hostPlatform.isOHOS [ ./ohos-hmdfs-permissions.patch ];
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # gpg would warn about unsafe ownership of ~/.gnupg on every run.
+    ./ohos-hmdfs-permissions.patch
+    # gpgconf --change-options would fail: no hard links.
+    ./ohos-gpgconf-no-hardlinks.patch
+  ];
 
   postPatch =
     # Switch the default key server to keys.openpgp.org
