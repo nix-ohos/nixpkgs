@@ -39,7 +39,9 @@ stdenv.mkDerivation (finalAttrs: {
   ++ lib.optionals stdenv.hostPlatform.isStatic [
     "LIBRARIES=$(LIB_ST)"
     "LINKED_LIB_EXT="
-  ];
+  ]
+  # `uname -s` says HarmonyOS, which the Makefile does not know.
+  ++ lib.optional stdenv.hostPlatform.isOHOS "KERNEL_NAME=Linux";
 
   outputs = [
     "out"
