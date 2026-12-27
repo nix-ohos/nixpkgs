@@ -46,6 +46,16 @@ let
       "test_rename_dir_to_existing_dir"
     ]);
 
+    # HarmonyOS apps cannot make hard links or open / and /dev/full, and the
+    # build user has no passwd entry.
+    ${if stdenv.hostPlatform.isOHOS then "disabledTestPaths" else null} = [
+      "pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_hard_link_to_empty_file"
+      "pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_hard_link_to_real_file"
+      "pyfakefs/tests/fake_filesystem_vs_real_test.py::FakeFilesystemVsRealTest::test_root_path"
+      "pyfakefs/tests/fake_open_test.py::FakeFileOpenTest::test_pseudo_devices"
+      "pyfakefs/tests/fake_pathlib_test.py::FakePathlibUsageInOsFunctionsTest::test_owner_and_group_posix"
+    ];
+
     # Keep the big pandas 'extra' dependency outside the standard build: providing it enables only two additional tests
     # The other two members of the 'extra' group (xlrd and openpyxl) enable two more tests
     passthru.tests.extra = self.overridePythonAttrs (prevPythonAttrs: {
