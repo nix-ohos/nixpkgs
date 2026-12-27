@@ -80,6 +80,10 @@ buildPythonPackage (finalAttrs: {
   ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
     substituteInPlace tools/pybind11Common.cmake \
       --replace-fail '  if(CMAKE_STRIP)' '  if(FALSE)'
+    # Translating exceptions across modules fails with libc++ as on Android,
+    # which the tests recognise by sys.platform, "linux" on HarmonyOS.
+    substituteInPlace tests/test_exceptions.py \
+      --replace-fail 'or env.ANDROID or env.FREEBSD",' 'or env.ANDROID or env.FREEBSD or True",'
   '';
 
   ninjaFlags = [
