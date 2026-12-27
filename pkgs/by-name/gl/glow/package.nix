@@ -5,6 +5,7 @@
   installShellFiles,
   stdenv,
   nix-update-script,
+  ohos,
 }:
 
 buildGoModule (finalAttrs: {
@@ -20,7 +21,10 @@ buildGoModule (finalAttrs: {
 
   vendorHash = "sha256-hxPwlWbmIFcKTtvmryFcYZbagLNFMGbkPMkXKRf95q8=";
 
-  nativeBuildInputs = [ installShellFiles ];
+  nativeBuildInputs = [ installShellFiles ]
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   ldflags = [
     "-s"
