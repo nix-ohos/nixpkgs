@@ -63,7 +63,10 @@ stdenv.mkDerivation (finalAttrs: {
     #   Referenced from: <...> /nix/store/.../bin/dbus-run-session
     #   Reason: no LC_RPATH's found
     ./set-install_rpath.patch
-  ];
+  ]
+  # HarmonyOS has no passwd entry for the user an app runs as; make one up
+  # for the current user, as openssh does.
+  ++ lib.optional stdenv.hostPlatform.isOHOS ./ohos-passwd.patch;
 
   strictDeps = true;
 

@@ -1,0 +1,41 @@
+--- a/dbus/dbus-sysdeps-unix.c
++++ b/dbus/dbus-sysdeps-unix.c
+@@ -2875,6 +2875,38 @@
+     result = errno;
+ #endif  /* ! HAVE_GETPWNAM_R */
+ 
++#if defined(__OHOS__) && defined(HAVE_GETPWNAM_R)
++    /* HarmonyOS has no passwd entry for the user an app (such as a
++     * terminal) runs as. Make one up for the current user from the
++     * environment that the app set up, as login(1) would have from the
++     * entry. */
++    if (p == NULL && result == 0)
++      {
++        static char name[64];
++        const char *s = getenv ("USER");
++
++        if (s != NULL && *s != '\0' && strlen (s) < sizeof (name))
++          strcpy (name, s);
++        else
++          snprintf (name, sizeof (name), "u%lu", (unsigned long) getuid ());
++
++        if ((uid != DBUS_UID_UNSET && uid == getuid ()) ||
++            (username_c != NULL && strcmp (username_c, name) == 0))
++          {
++            p_str.pw_name = name;
++            p_str.pw_passwd = (char *) "*";
++            p_str.pw_uid = getuid ();
++            p_str.pw_gid = getgid ();
++            p_str.pw_gecos = (char *) "";
++            s = getenv ("HOME");
++            p_str.pw_dir = (char *) (s != NULL && *s == '/' ? s : "/");
++            s = getenv ("SHELL");
++            p_str.pw_shell = (char *) (s != NULL && *s == '/' ? s : "/bin/sh");
++            p = &p_str;
++          }
++      }
++#endif
++
+     if (p != NULL)
+       {
+         if (!fill_user_info_from_passwd (p, info, error))
