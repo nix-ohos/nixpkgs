@@ -8,6 +8,7 @@
   oniguruma,
   libgit2,
   stdenv,
+  ohos,
   git,
   zlib,
   versionCheckHook,
@@ -25,12 +26,23 @@ rustPlatform.buildRustPackage (finalAttrs: {
     hash = "sha256-3xaTEa0M6AZTXtzRcDL743gY4Aws3sJk0Idtw3K+5xw=";
   };
 
-  cargoHash = "sha256-3RfcS7A1RwMwc0inqn4aTpju+cU9u03qAPWzc7iIDTI=";
+  # ctrlc 3.4.2 uses nix 0.27, which does not build for HarmonyOS; nix 0.31
+  # does.
+  ${if stdenv.hostPlatform.isOHOS then "cargoPatches" else null} = [ ./ohos-ctrlc.patch ];
+
+  cargoHash =
+    if stdenv.hostPlatform.isOHOS then
+      "sha256-o1IcQSuf3Uo9GeArFS9CWDO4svXATKfg4XT/P+X4t8M="
+    else
+      "sha256-3RfcS7A1RwMwc0inqn4aTpju+cU9u03qAPWzc7iIDTI=";
 
   nativeBuildInputs = [
     installShellFiles
     pkg-config
-  ];
+  ]
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   buildInputs = [
     oniguruma
