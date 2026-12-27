@@ -47,6 +47,11 @@ buildPythonPackage rec {
     "test_background_exception"
     "test_cwd"
     "test_ok_code"
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # The build user has no passwd entry.
+    "test_no_arg"
+    "test_subcommand_and_bake"
   ];
 
   meta = {
