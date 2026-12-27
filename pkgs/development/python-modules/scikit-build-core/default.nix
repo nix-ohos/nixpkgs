@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   buildPythonPackage,
   fetchFromGitHub,
 
@@ -75,7 +76,15 @@ buildPythonPackage (finalAttrs: {
   disabledTests = [
     # wheel tags generated with wrong system name/version
     "test_wheel_tag"
-  ];
+  ]
+  # Checks the defaults, which the environment below changes.
+  ++ lib.optional stdenv.hostPlatform.isOHOS "test_skbuild_settings_default";
+
+  # Stripping the installed modules drops the signature that the HarmonyOS
+  # linker wrapper adds, and the tests then cannot load them.
+  ${if stdenv.hostPlatform.isOHOS then "preCheck" else null} = ''
+    export SKBUILD_INSTALL_STRIP=false
+  '';
 
   disabledTestPaths = [
     # store permissions issue in Nix:
