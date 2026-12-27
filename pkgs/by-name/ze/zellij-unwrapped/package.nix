@@ -3,6 +3,7 @@
   stdenv,
   rustPlatform,
   fetchFromGitHub,
+  cmake,
   fontconfig,
   installShellFiles,
   libGL,
@@ -19,7 +20,10 @@
   writableTmpDirAsHomeHook,
   versionCheckHook,
   nix-update-script,
+  ohos,
   withWebServer ? true,
+  # The graphical terminal uses winit and glutin, which have no HarmonyOS backend.
+  withTerminal ? !stdenv.hostPlatform.isOHOS,
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
@@ -43,9 +47,20 @@ rustPlatform.buildRustPackage (finalAttrs: {
   + lib.optionalString (!withWebServer) ''
     substituteInPlace Cargo.toml \
       --replace-fail ', "web_server_capability"' ""
+  ''
+  + lib.optionalString (!withTerminal) ''
+    substituteInPlace Cargo.toml \
+      --replace-fail ', "terminal"]' "]"
   '';
 
-  cargoHash = "sha256-i3Vh7w9YeGUkGIsbqA2UIiLtMqsSC+/ehdSDIfTckM8=";
+  # The curl crate 0.4.44 uses socket2 0.4, which does not build for HarmonyOS.
+  ${if stdenv.hostPlatform.isOHOS then "cargoPatches" else null} = [ ./ohos-curl.patch ];
+
+  cargoHash =
+    if stdenv.hostPlatform.isOHOS then
+      "sha256-UUqGzJH/3g/Xm8kokQqCsO9bpse02aQvd7MDJC2r4d8="
+    else
+      "sha256-i3Vh7w9YeGUkGIsbqA2UIiLtMqsSC+/ehdSDIfTckM8=";
 
   env.LIBSSH2_SYS_USE_PKG_CONFIG = 1;
   env.OPENSSL_NO_VENDOR = 1;
@@ -54,7 +69,12 @@ rustPlatform.buildRustPackage (finalAttrs: {
     installShellFiles
     pkg-config
     (lib.getDev curl)
-  ];
+  ]
+  # aws-lc-sys builds with CMake for OpenHarmony targets.
+  ++ lib.optional stdenv.hostPlatform.isOHOS cmake
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   buildInputs = [
     curl
@@ -67,10 +87,20 @@ rustPlatform.buildRustPackage (finalAttrs: {
     writableTmpDirAsHomeHook
   ];
 
+  # The sockets of these tests under the long build directory exceed the 108
+  # bytes of sun_path.
+  ${if stdenv.hostPlatform.isOHOS then "checkFlags" else null} = [
+    "--skip=tests::cli::the_cli_reports_a_refusal_or_a_missing_desktop_app"
+    "--skip=tests::cli::the_cli_toggles_the_tray_icon_by_asking_the_desktop_app"
+  ];
+
   nativeInstallCheckInputs = [
     versionCheckHook
   ];
   doInstallCheck = true;
+  # Without HOME, zellij looks up the home directory in passwd, which has no
+  # entry for HarmonyOS apps.
+  ${if stdenv.hostPlatform.isOHOS then "versionCheckKeepEnvironment" else null} = [ "HOME" ];
 
   # Ensure that we don't vendor curl, but instead link against the libcurl from nixpkgs
   installCheckPhase = lib.optionalString (stdenv.hostPlatform.libc == "glibc") ''
