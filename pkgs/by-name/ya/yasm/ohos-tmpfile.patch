@@ -1,0 +1,13 @@
+--- a/tools/re2c/code.c
++++ b/tools/re2c/code.c
+@@ -901,6 +901,10 @@
+     orgVFillIndexes = vFillIndexes;
+ #ifdef _WIN32
+     tmpo = win32_tmpfile();
++#elif defined(__OHOS__)
++    /* HarmonyOS apps cannot write /tmp, where tmpfile() creates its file.
++     * Nothing reads this output back. */
++    tmpo = fopen("/dev/null", "w");
+ #else
+     tmpo = tmpfile();
+ #endif

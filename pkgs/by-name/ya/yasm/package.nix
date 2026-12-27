@@ -17,7 +17,9 @@ stdenv.mkDerivation (finalAttrs: {
   patches = [
     # https://github.com/yasm/yasm/pull/287
     ./gcc-15.patch
-  ];
+  ]
+  # For the re2c that the build compiles and runs.
+  ++ lib.optional stdenv.buildPlatform.isOHOS ./ohos-tmpfile.patch;
 
   depsBuildBuild = [ buildPackages.stdenv.cc ];
 
