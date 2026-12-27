@@ -86,6 +86,11 @@ stdenv.mkDerivation rec {
     # SEEK_DATA, so copy files whole when the extent map is unavailable.
     substituteInPlace misc/create_inode.c \
       --replace-fail '(errno == EOPNOTSUPP || errno == ENOTTY)' '(errno == EOPNOTSUPP || errno == ENOTTY || errno == EACCES)'
+    # Scripts run directly get the system /bin/sh, which mishandles command
+    # substitutions inside $(( )); run the test drivers with bash.
+    substituteInPlace tests/Makefile.in \
+      --replace-fail '"#!/bin/sh" > test_one' '"#!${stdenv.shell}" > test_one' \
+      --replace-fail '"#!/bin/sh" > test_script' '"#!${stdenv.shell}" > test_script'
     # Apps cannot write /tmp, where tmpfile() creates its file; the bad
     # block lists fit in memory.
     substituteInPlace lib/ext2fs/tst_badblocks.c \
