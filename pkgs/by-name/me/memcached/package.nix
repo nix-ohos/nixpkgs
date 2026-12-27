@@ -29,6 +29,8 @@ stdenv.mkDerivation (finalAttrs: {
   ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
     substituteInPlace restart.c \
       --replace-fail 'umask(~(S_IRUSR | S_IWUSR))' 'umask(~(S_IRUSR | S_IWUSR) & 0777)'
+    substituteInPlace memcached.c \
+      --replace-fail 'umask( ~(access_mask&0777))' 'umask(~access_mask & 0777)'
   '';
 
   env.NIX_CFLAGS_COMPILE = toString (
