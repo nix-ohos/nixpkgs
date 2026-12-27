@@ -25,6 +25,12 @@ stdenv.mkDerivation (finalAttrs: {
     libevent
   ];
 
+  # The fortified umask of the HarmonyOS libc rejects bits above 0777.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace restart.c \
+      --replace-fail 'umask(~(S_IRUSR | S_IWUSR))' 'umask(~(S_IRUSR | S_IWUSR) & 0777)'
+  '';
+
   env.NIX_CFLAGS_COMPILE = toString (
     [ "-Wno-error=deprecated-declarations" ] ++ lib.optional stdenv.hostPlatform.isDarwin "-Wno-error"
   );
@@ -34,7 +40,7 @@ stdenv.mkDerivation (finalAttrs: {
     homepage = "http://memcached.org/";
     license = lib.licenses.bsd3;
     maintainers = [ ];
-    platforms = lib.platforms.linux ++ lib.platforms.darwin;
+    platforms = lib.platforms.linux ++ lib.platforms.darwin ++ lib.platforms.ohos;
     mainProgram = "memcached";
   };
   passthru.tests = {
