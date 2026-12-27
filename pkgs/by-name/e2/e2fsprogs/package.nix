@@ -73,6 +73,12 @@ stdenv.mkDerivation rec {
   ++ lib.optionals (!stdenv.hostPlatform.isLinux) [
     "--enable-libuuid"
     "--disable-e2initrd-helper"
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # HarmonyOS apps cannot make hard links.
+    "--enable-symlink-build"
+    "--enable-symlink-install"
+    "--enable-relative-symlinks"
   ];
 
   nativeCheckInputs = [ buildPackages.perl ];
