@@ -81,11 +81,22 @@ stdenv.mkDerivation rec {
     "--enable-relative-symlinks"
   ];
 
-  # HarmonyOS apps cannot write /tmp, where tmpfile() creates its file; the
-  # bad block lists fit in memory.
   ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    # HarmonyOS denies FS_IOC_FIEMAP with EACCES, and its libc headers lack
+    # SEEK_DATA, so copy files whole when the extent map is unavailable.
+    substituteInPlace misc/create_inode.c \
+      --replace-fail '(errno == EOPNOTSUPP || errno == ENOTTY)' '(errno == EOPNOTSUPP || errno == ENOTTY || errno == EACCES)'
+    # Apps cannot write /tmp, where tmpfile() creates its file; the bad
+    # block lists fit in memory.
     substituteInPlace lib/ext2fs/tst_badblocks.c \
       --replace-fail 'f = tmpfile();' 'f = fmemopen(NULL, 65536, "w+");'
+    # The app file system caps files below the test's 4 TiB image.
+    substituteInPlace tests/m_hugefile/script \
+      --replace-fail '"$os" = "FreeBSD" ]' '"$os" = "FreeBSD" -o "$os" = "HarmonyOS" ]'
+    # The fallback tar writer stores ids as 7 octal digits, too few for app
+    # uids; GNU tar, which the misspelt check never finds, stores them whole.
+    substituteInPlace tests/m_rootgnutar/script \
+      --replace-fail 'type ztar' 'type tar'
   '';
 
   nativeCheckInputs = [ buildPackages.perl ];
