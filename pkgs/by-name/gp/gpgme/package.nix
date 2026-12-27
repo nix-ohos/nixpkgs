@@ -60,8 +60,9 @@ stdenv.mkDerivation (finalAttrs: {
     glib
     libassuan
     libgpg-error
-    pth
-  ];
+  ]
+  # gpgme no longer uses pth, which does not support HarmonyOS.
+  ++ lib.optional (!stdenv.hostPlatform.isOHOS) pth;
 
   nativeCheckInputs = [ which ];
 
