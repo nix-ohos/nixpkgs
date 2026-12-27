@@ -24,6 +24,7 @@
     lib.meta.availableOn stdenv.hostPlatform gobject-introspection
     && stdenv.hostPlatform.emulatorAvailable buildPackages,
   gobject-introspection,
+  ohos,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -70,6 +71,9 @@ stdenv.mkDerivation (finalAttrs: {
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
     fixDarwinDylibNames
   ]
+  ++ lib.optionals (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) [ ohos.unlockOutputsHook ]
   ++ lib.optionals withIntrospection [
     gi-docgen
     gobject-introspection
@@ -111,9 +115,25 @@ stdenv.mkDerivation (finalAttrs: {
 
     # Remove 'ani' loader until proper fix for CVE-2022-48622
     substituteInPlace meson.build --replace-fail "'ani'," ""
+  ''
+  # Meson changes the run paths of the installed files after the link step
+  # signed them, so HarmonyOS refuses to run them in Meson's install script.
+  # postInstall signs them and builds the loaders cache instead.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace build-aux/post-install.py \
+      --replace-fail "if 'DESTDIR' not in os.environ:" "if False:"
   '';
 
-  postInstall = ''
+  postInstall =
+    lib.optionalString
+      (stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform)
+      ''
+        find $out -type f -print0 | while IFS= read -r -d "" f; do
+          if isELF "$f"; then ohosSignElf "$f"; fi
+        done
+        $out/bin/gdk-pixbuf-query-loaders --update-cache
+      ''
+    + ''
     # All except one utility seem to be only useful during building.
     moveToOutput "bin" "$dev"
     moveToOutput "bin/gdk-pixbuf-thumbnailer" "$out"
