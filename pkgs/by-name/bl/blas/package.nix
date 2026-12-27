@@ -170,6 +170,10 @@ let
     else
       stdenv.hostPlatform.extensions.sharedLibrary or ".a";
 
+  # HarmonyOS has no Fortran compiler to build lapack-reference with.
+  lapackHeaders =
+    if stdenv.hostPlatform.isOHOS then lapack-reference.headers else lib.getDev lapack-reference;
+
   blasImplementation = lib.getName blasProvider;
   blasProvider' =
     if blasImplementation == "mkl" then blasProvider else blasProvider.override { blas64 = isILP64; };
@@ -295,7 +299,7 @@ stdenv.mkDerivation {
           }"
         fi
 
-        cp ${lib.getDev lapack-reference}/include/cblas{,_mangling}.h $dev/include
+        cp ${lapackHeaders}/include/cblas{,_mangling}.h $dev/include
 
         cat <<EOF > $dev/lib/pkgconfig/cblas.pc
       Name: cblas

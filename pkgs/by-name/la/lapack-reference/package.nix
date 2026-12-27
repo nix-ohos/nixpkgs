@@ -8,6 +8,7 @@
   # Compile with ILP64 interface
   blas64 ? false,
   testers,
+  runCommand,
 }:
 
 stdenv.mkDerivation (finalAttrs: {
@@ -46,7 +47,20 @@ stdenv.mkDerivation (finalAttrs: {
     !stdenv.buildPlatform.canExecute stdenv.hostPlatform
   ) "-DTEST_FORTRAN_COMPILER=OFF";
 
-  passthru = { inherit blas64; };
+  passthru = {
+    inherit blas64;
+    # The C headers, for platforms without a Fortran compiler. The mangling
+    # headers are the predefined ones LAPACK's build falls back to when it
+    # cannot ask the Fortran compiler.
+    headers = runCommand "liblapack-headers-${finalAttrs.version}" { } ''
+      cd ${finalAttrs.src}
+      install -Dm644 -t $out/include \
+        CBLAS/include/{cblas,cblas_64,cblas_f77}.h \
+        LAPACKE/include/{lapack,lapacke,lapacke_config,lapacke_utils}.h
+      install -Dm644 CBLAS/include/cblas_mangling_with_flags.h.in $out/include/cblas_mangling.h
+      install -Dm644 LAPACKE/include/lapacke_mangling_with_flags.h.in $out/include/lapacke_mangling.h
+    '';
+  };
 
   postInstall =
     let
