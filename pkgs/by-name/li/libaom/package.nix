@@ -77,7 +77,8 @@ stdenv.mkDerivation (finalAttrs: {
   ++ lib.optionals enableVmaf [
     "-DCONFIG_TUNE_VMAF=1"
   ]
-  ++ lib.optionals (isCross && !stdenv.hostPlatform.isx86) [
+  # The HarmonyOS toolchain has no `as`, which native builds look for.
+  ++ lib.optionals ((isCross || stdenv.hostPlatform.isOHOS) && !stdenv.hostPlatform.isx86) [
     "-DCMAKE_ASM_COMPILER=${lib.getBin stdenv.cc}/bin/${stdenv.cc.targetPrefix}cc"
   ]
   ++ lib.optionals stdenv.hostPlatform.isAarch32 [
