@@ -75,6 +75,10 @@ buildPythonPackage rec {
     "test_send_timeout"
     # greenlet 3.5.1 compat issue
     "test_patcher_existing_logging_module_lock"
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # The socket path in the long build directory exceeds sun_path.
+    "test_log_unix_address"
   ];
 
   pythonImportsCheck = [ "eventlet" ];
