@@ -38,6 +38,13 @@ stdenv.mkDerivation (finalAttrs: {
 
   strictDeps = true;
 
+  # HarmonyOS apps cannot make hard links.
+  ${if stdenv.hostPlatform.isOHOS then "postPatch" else null} = ''
+    substituteInPlace Makefile.def \
+      --replace-fail 'ln $(DESTDIR)$(BINDIR)/compress $(DESTDIR)$(BINDIR)/uncompress' \
+                     'ln -s compress $(DESTDIR)$(BINDIR)/uncompress'
+  '';
+
   makeFlags = [ "PREFIX=$(out)" ];
   installTargets = "install_core";
 
