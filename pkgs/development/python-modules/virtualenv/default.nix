@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   buildPythonPackage,
   isPyPy,
   distlib,
@@ -80,6 +81,14 @@ buildPythonPackage rec {
     "test_discover_ok"
     # type error
     "test_fallback_existent_system_executable"
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # The long build directory makes the interpreter path longer than a
+    # shebang may be, so pip writes a /bin/sh launcher.
+    "test_pip_launcher_record_matches_contents"
+    # Copies the installed package and edits it, but the HarmonyOS stdenv
+    # makes the outputs read-only before installCheckPhase.
+    "test_update_uses_selected_installation"
   ];
 
   pythonImportsCheck = [ "virtualenv" ];
