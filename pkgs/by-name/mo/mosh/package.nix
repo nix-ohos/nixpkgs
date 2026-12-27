@@ -73,7 +73,12 @@ stdenv.mkDerivation (finalAttrs: {
       --subst-var-by mosh-client "$out/bin/mosh-client"
   '';
 
-  configureFlags = [ "--enable-completion" ] ++ lib.optional withUtempter "--with-utempter";
+  configureFlags = [
+    "--enable-completion"
+  ]
+  ++ lib.optional withUtempter "--with-utempter"
+  # The HarmonyOS libc has utmpx.h, but without getutxent.
+  ++ lib.optional stdenv.hostPlatform.isOHOS "ac_cv_header_utmpx_h=no";
 
   postInstall =
     if withClient then
