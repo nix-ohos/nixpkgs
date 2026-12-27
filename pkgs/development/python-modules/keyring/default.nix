@@ -73,7 +73,10 @@ buildPythonPackage rec {
     "tests/backends/test_macOS.py"
   ]
   # These tests fail when sandboxing is enabled because they are unable to get a password from keychain.
-  ++ lib.optional stdenv.hostPlatform.isDarwin "tests/test_multiprocess.py";
+  ++ lib.optional stdenv.hostPlatform.isDarwin "tests/test_multiprocess.py"
+  # No backend is available, as on Linux, where the tests are marked as
+  # expected to fail; platform.system() is HarmonyOS here.
+  ++ lib.optional stdenv.hostPlatform.isOHOS "tests/test_multiprocess.py";
 
   meta = {
     description = "Store and access your passwords safely";
