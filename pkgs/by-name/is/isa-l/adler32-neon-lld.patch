@@ -1,0 +1,13 @@
+--- a/igzip/aarch64/igzip_isal_adler32_neon.S
++++ b/igzip/aarch64/igzip_isal_adler32_neon.S
+@@ -174,7 +174,9 @@
+ 
+ #ifndef __APPLE__
+ 	.size	adler32_neon, .-adler32_neon
+-	.section	.rodata.cst16,"aM",@progbits,16
++	/* One 32-byte constant: a linker may move each entry of a mergeable
++	   section with 16-byte entries on its own (lld does). */
++	.section	.rodata.cst32,"aM",@progbits,32
+ #else
+ 	.section	__TEXT,__const
+ #endif

@@ -1,0 +1,11 @@
+--- a/raid/raid_base.c
++++ b/raid/raid_base.c
+@@ -30,7 +30,7 @@
+ #include <limits.h>
+ #include <stdint.h>
+ 
+-#if __WORDSIZE == 64 || _WIN64 || __x86_64__
++#if __WORDSIZE == 64 || _WIN64 || __x86_64__ || __SIZEOF_LONG__ == 8
+ #define notbit0 0xfefefefefefefefeULL
+ #define bit7    0x8080808080808080ULL
+ #define gf8poly 0x1d1d1d1d1d1d1d1dULL

@@ -34,6 +34,15 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-JizQXhfDCL8aWEv52TBuXw06HA/8t7Ram/q9vSp5/DI=";
   };
 
+  ${if stdenv.hostPlatform.isOHOS then "patches" else null} = [
+    # lld moves the second half of the NEON adler32 weight table elsewhere,
+    # so isal_adler32 returns wrong checksums.
+    ./adler32-neon-lld.patch
+    # Like musl, the HarmonyOS libc defines __WORDSIZE only in <sys/reg.h>,
+    # so the C RAID functions used 32-bit masks on 64-bit words.
+    ./raid-base-long-size.patch
+  ];
+
   nativeBuildInputs = [
     cmake
     nasm
