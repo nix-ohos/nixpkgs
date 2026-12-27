@@ -183,7 +183,9 @@ let
   # releases of our branch and upgrading the profile itself rather than the link
   # to it in PATH, keeping the shell's USER and LOGNAME in `nix develop`, which
   # the stdenv sets in builds there, running the functional tests there, and
-  # signing ELF files again after rewriting hashes in them, as for `--check`.
+  # signing ELF files again after rewriting hashes in them, as for `--check`,
+  # and building in a short directory, so that sockets that tests create there
+  # fit in a Unix socket path.
   # Applied only there, so that `nix` is not rebuilt for other platforms.
   ohosPatches = lib.optionals stdenv.hostPlatform.isOHOS [
     ./patches/ohos-2.35.patch
@@ -195,6 +197,7 @@ let
     ./patches/ohos-2.35-upgrade-nix.patch
     ./patches/ohos-2.35-develop.patch
     ./patches/ohos-2.35-resign.patch
+    ./patches/ohos-2.35-build-dir.patch
   ];
 in
 lib.makeExtensible (
