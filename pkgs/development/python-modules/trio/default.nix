@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   buildPythonPackage,
   fetchFromGitHub,
   pythonOlder,
@@ -93,6 +94,16 @@ buildPythonPackage (finalAttrs: {
   disabledTestPaths = [
     # linters
     "src/trio/_tests/tools/test_gen_exports.py"
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # HarmonyOS's fault logger installs a native SIGILL handler in every
+    # process, which signal.getsignal() reports as None and Python cannot
+    # restore.
+    "src/trio/_tests/test_signals.py::test_open_signal_receiver"
+    # pthread_setname_np() rejects an empty name.
+    "src/trio/_tests/test_threads.py::test_named_thread_os"
+    # HarmonyOS apps cannot open /.
+    "src/trio/_tests/test_unix_pipes.py::test_bizarro_OSError_from_receive"
   ];
 
   meta = {
