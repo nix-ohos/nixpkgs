@@ -80,6 +80,10 @@ buildPythonPackage {
   ++ lib.optionals (pythonAtLeast "3.14") [
     #  AssertionError: assert '(?s:foo[^/]*)\\z' == '(?s:foo[^/]*)\\Z'
     "test_glob_to_re"
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isOHOS [
+    # No hard links, and the test's own skip calls a method its class lacks.
+    "test_copy_file_hard_link"
   ];
 
   meta = {
