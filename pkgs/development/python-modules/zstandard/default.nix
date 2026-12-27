@@ -1,5 +1,6 @@
 {
   lib,
+  stdenv,
   buildPythonPackage,
   fetchPypi,
   isPyPy,
@@ -22,6 +23,11 @@ buildPythonPackage rec {
   postPatch = ''
     substituteInPlace pyproject.toml \
       --replace-fail "cffi~=" "cffi>="
+  ''
+  # HarmonyOS's libc has no qsort_r, like Android's, which zstd avoids.
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    substituteInPlace zstd/zstd.c \
+      --replace-fail '!defined(__ANDROID__)' '!defined(__ANDROID__) && !defined(__OHOS__)'
   '';
 
   build-system = [
