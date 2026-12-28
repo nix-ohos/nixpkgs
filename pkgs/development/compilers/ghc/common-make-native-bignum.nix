@@ -686,7 +686,11 @@ stdenv.mkDerivation (
       # Our Cabal compiler name
       haskellCompilerName = "ghc-${version}";
 
-      bootstrapAvailable = lib.meta.availableOn stdenv.buildPlatform bootPkgs.ghc;
+      # The boot compiler may need one of its own, which may not exist for
+      # this platform (as for HarmonyOS, where no binary GHC runs).
+      bootstrapAvailable =
+        lib.meta.availableOn stdenv.buildPlatform bootPkgs.ghc
+        && bootPkgs.ghc.bootstrapAvailable or true;
     };
 
     meta = {
