@@ -214,6 +214,11 @@ mkDerivation {
         # fix sys/cdefs.h is deprecated
         "-Wno-error=cpp"
       ]
+      ++ lib.optionals stdenv.hostPlatform.isOHOS [
+        # The HarmonyOS libc warns about an open with a mode but no O_CREAT,
+        # as ngx_open_file makes.
+        "-Wno-error=user-defined-warnings"
+      ]
     );
   }
   // lib.optionalAttrs (stdenv.buildPlatform != stdenv.hostPlatform) {
