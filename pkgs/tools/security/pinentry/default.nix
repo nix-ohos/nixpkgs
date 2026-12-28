@@ -13,7 +13,8 @@
   qt6,
   ncurses,
   gcr_3,
-  withLibsecret ? true,
+  # HarmonyOS has no Secret Service for libsecret to talk to.
+  withLibsecret ? !stdenv.hostPlatform.isOHOS,
   libsecret,
 }:
 
