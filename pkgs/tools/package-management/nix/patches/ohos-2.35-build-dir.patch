@@ -1,5 +1,5 @@
 diff --git a/src/libstore/include/nix/store/local-store.hh b/src/libstore/include/nix/store/local-store.hh
-index 7dba7b999..6121e7af4 100644
+index 7dba7b999..af37022bd 100644
 --- a/src/libstore/include/nix/store/local-store.hh
 +++ b/src/libstore/include/nix/store/local-store.hh
 @@ -48,7 +48,7 @@ private:
@@ -7,27 +7,30 @@ index 7dba7b999..6121e7af4 100644
              The directory on the host, in which derivations' temporary build directories are created.
  
 -            If not set, Nix will use the `builds` subdirectory of its configured state directory.
-+            If not set, Nix will use the `builds` subdirectory of its configured state directory (the `b` subdirectory on HarmonyOS, where the state directory is long).
++            If not set, Nix will use the `builds` subdirectory of its configured state directory (on HarmonyOS, where the state directory is long, the `b` directory next to the `var` directory that contains it).
  
              Note that builds are often performed by the Nix daemon, so its `build-dir` applies.
  
 diff --git a/src/libstore/local-store.cc b/src/libstore/local-store.cc
-index e1cf8dd7d..432bd8c59 100644
+index e1cf8dd7d..c41e21a65 100644
 --- a/src/libstore/local-store.cc
 +++ b/src/libstore/local-store.cc
-@@ -86,7 +86,15 @@ std::filesystem::path LocalBuildStoreConfig::getBuildDir() const
+@@ -84,6 +84,18 @@ const LocalSettings & LocalBuildStoreConfig::getLocalSettings() const
+ std::filesystem::path LocalBuildStoreConfig::getBuildDir() const
+ {
      auto & bd = getLocalSettings().buildDir.get();
++#ifdef __OHOS__
++    if (!bd.has_value() && !buildDir.get().has_value()) {
++        /* The state directory lies deep in the app's data directory, and
++           Unix socket paths, which tests create in their build directory,
++           are limited to 108 bytes. So build in `b` next to `var` rather
++           than in `var/nix/builds`. */
++        const std::filesystem::path & state = stateDir.get();
++        if (state.filename() == "nix" && state.parent_path().filename() == "var")
++            return state.parent_path().parent_path() / "b";
++        return state / "b";
++    }
++#endif
      return bd.has_value()               ? *bd
             : buildDir.get().has_value() ? *buildDir.get()
-+#ifdef __OHOS__
-+                                        /* The state directory lies deep in the app's data
-+                                           directory, and Unix socket paths, which tests
-+                                           create in their build directory, are limited to
-+                                           108 bytes. */
-+                                        : AbsolutePath{stateDir.get() / "b"};
-+#else
                                          : AbsolutePath{stateDir.get() / "builds"};
-+#endif
- }
- 
- ref<Store> LocalStore::Config::openStore() const
