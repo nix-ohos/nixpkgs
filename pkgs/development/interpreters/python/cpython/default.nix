@@ -491,6 +491,12 @@ stdenv.mkDerivation (finalAttrs: {
       # release, whose spaces would split unquoted Makefile paths.
       substituteInPlace Lib/${if pythonOlder "3.13" then "sysconfig.py" else "sysconfig/__init__.py"} \
         --replace-fail 'osname.lower()' '("linux" if osname == "HarmonyOS" else osname.lower())'
+    ''
+    + optionalString (stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.isOHOS && pythonOlder "3.12") ''
+      # Likewise for distutils, which setup.py builds the extension modules
+      # with and which names their build directory after the platform.
+      substituteInPlace Lib/distutils/util.py \
+        --replace-fail 'osname.lower()' '("linux" if osname == "HarmonyOS" else osname.lower())'
     '';
 
   env = {
