@@ -276,6 +276,9 @@ mkDerivation {
           sha256 = "sha256-M7V3ZJfKImur2OoqXcoL+CbgFj/huWnfZ4xMCmvkqfc=";
         })
       ]
+      ++ lib.optionals stdenv.hostPlatform.isOHOS [
+        ./ohos-channel-sigio.patch
+      ]
       ++ mapModules "nginxPatches"
     )
     ++ extraPatches;

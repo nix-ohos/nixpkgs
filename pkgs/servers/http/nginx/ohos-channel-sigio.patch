@@ -1,0 +1,32 @@
+--- a/src/os/unix/ngx_process.c
++++ b/src/os/unix/ngx_process.c
+@@ -87,7 +87,9 @@
+ ngx_spawn_process(ngx_cycle_t *cycle, ngx_spawn_proc_pt proc, void *data,
+     char *name, ngx_int_t respawn)
+ {
++#ifndef __OHOS__
+     u_long     on;
++#endif
+     ngx_pid_t  pid;
+     ngx_int_t  s;
+ 
+@@ -142,6 +144,11 @@
+             return NGX_INVALID_PID;
+         }
+ 
++#ifndef __OHOS__
++        /*
++         * HarmonyOS has no signal-driven I/O on sockets: FIOASYNC and
++         * F_SETOWN fail. The master only uses SIGIO to wake up, so skip them.
++         */
+         on = 1;
+         if (ioctl(ngx_processes[s].channel[0], FIOASYNC, &on) == -1) {
+             ngx_log_error(NGX_LOG_ALERT, cycle->log, ngx_errno,
+@@ -156,6 +163,7 @@
+             ngx_close_channel(ngx_processes[s].channel, cycle->log);
+             return NGX_INVALID_PID;
+         }
++#endif
+ 
+         if (fcntl(ngx_processes[s].channel[0], F_SETFD, FD_CLOEXEC) == -1) {
+             ngx_log_error(NGX_LOG_ALERT, cycle->log, ngx_errno,
