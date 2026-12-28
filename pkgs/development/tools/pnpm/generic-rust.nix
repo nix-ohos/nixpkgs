@@ -5,6 +5,7 @@
   makeWrapper,
   pkg-config,
   aws-lc,
+  ohos,
   sqlite,
   nodejs-slim,
   rustPlatform,
@@ -37,7 +38,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     installShellFiles
     makeWrapper
     pkg-config
-  ];
+  ]
+  ++ lib.optional (
+    stdenv.hostPlatform.isOHOS && stdenv.buildPlatform.canExecute stdenv.hostPlatform
+  ) ohos.unlockOutputsHook;
 
   buildInputs = [
     aws-lc
@@ -120,4 +124,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
     mainProgram = "pnpm";
     inherit knownVulnerabilities;
   };
+}
+// lib.optionalAttrs stdenv.hostPlatform.isOHOS {
+  # iana-time-zone uses the system Time Service. Link against its SDK stub from
+  # a build directory to keep the stub out of the runtime search path.
+  preBuild = ''
+    sdkLibDir=${ohos.sdk}/sysroot/usr/lib/${stdenv.hostPlatform.parsed.cpu.name}-linux-ohos
+    stubDir="$TMPDIR/ohos-time-service"
+    mkdir -p "$stubDir"
+    cp "$sdkLibDir/libtime_service_ndk.so" "$stubDir/"
+    export NIX_LDFLAGS+=" -L$stubDir"
+  '';
 })
