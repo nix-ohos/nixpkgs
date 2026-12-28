@@ -82,6 +82,10 @@ stdenv.mkDerivation rec {
   + lib.optionalString stdenv.hostPlatform.isDarwin ''
     substituteInPlace coreconf/Darwin.mk --replace '@executable_path/$(notdir $@)' "$out/lib/\$(notdir \$@)"
     substituteInPlace coreconf/config.gypi --replace "'DYLIB_INSTALL_NAME_BASE': '@executable_path'" "'DYLIB_INSTALL_NAME_BASE': '$out/lib'"
+  ''
+  + lib.optionalString stdenv.hostPlatform.isOHOS ''
+    # The HarmonyOS libc has no rindex, which the patch above uses.
+    substituteInPlace lib/pk11wrap/pk11load.c --replace-fail '!rindex(' '!strrchr('
   '';
 
   outputs = [
